@@ -1,0 +1,18 @@
+# Artefactos binarios y temporales del laboratorio
+lab/data/pcap/
+lab/data/raw/
+lab/data/live.db
+lab/data/live.db-shm
+lab/data/live.db-wal
+lab/hydra.restore
+lab/hydra.restore.lock
+
+# Productos intermedios de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+
+# Sistema
+.DS_Store
+Thumbs.db

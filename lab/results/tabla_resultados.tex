@@ -1,0 +1,42 @@
+\begin{table}[!t]
+\centering
+\caption{Resultados agregados por esquema sobre los episodios ejecutados.}
+\label{tab:resultados}
+\begin{tabular}{lccccccc}
+\hline
+Esquema & TP & FP & FN & Precisi\'on & Sensibilidad & F1 & FPR \\
+\hline
+Reactivo & 40 & 60 & 0 & 0{,}400 & 1{,}000 & 0{,}571 & 1{,}000 \\
+Propuesto & 40 & 0 & 0 & 1{,}000 & 1{,}000 & 1{,}000 & 0{,}000 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Comportamiento por escenario (media de alertas y tiempo hasta el bloqueo).}
+\label{tab:escenarios-resultados}
+\begin{tabular}{llrrrr}
+\hline
+Escenario & Esquema & Episodios & Alertas & Resueltos & MTTC (s) \\
+\hline
+benign & Reactivo & 10 & 4{,}0 & 0/10 & --- \\
+benign & Propuesto & 10 & 4{,}0 & 10/10 & --- \\
+\hline
+http brute & Reactivo & 10 & 85{,}2 & 0/10 & 0{,}20 \\
+http brute & Propuesto & 10 & 85{,}2 & 10/10 & 2{,}86 \\
+\hline
+noise & Reactivo & 10 & 12{,}0 & 0/10 & --- \\
+noise & Propuesto & 10 & 12{,}0 & 10/10 & --- \\
+\hline
+recon & Reactivo & 10 & 206{,}0 & 0/10 & 0{,}20 \\
+recon & Propuesto & 10 & 206{,}0 & 10/10 & 3{,}16 \\
+\hline
+sqli & Reactivo & 10 & 14{,}0 & 0/10 & 0{,}20 \\
+sqli & Propuesto & 10 & 14{,}0 & 10/10 & 3{,}34 \\
+\hline
+ssh brute & Reactivo & 10 & 29{,}8 & 0/10 & 0{,}20 \\
+ssh brute & Propuesto & 10 & 29{,}8 & 10/10 & 3{,}82 \\
+\hline
+\end{tabular}
+\end{table}

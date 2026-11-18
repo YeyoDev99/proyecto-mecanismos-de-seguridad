@@ -1,0 +1,16 @@
+{
+  "id": "recon-r10",
+  "scenario": "recon",
+  "label": "attack",
+  "rep": 10,
+  "attacker_ip": "10.10.10.20",
+  "benign_ips": [
+    "10.10.10.30"
+  ],
+  "pcap": "/opt/lab/data/pcap/recon-r10.pcap",
+  "raw": "/opt/lab/data/raw/recon-r10.jsonl",
+  "inicio_epoch": 1794967444.02,
+  "fin_epoch": 1794967465.187,
+  "paquetes": 426,
+  "alertas_crudas": 206
+}

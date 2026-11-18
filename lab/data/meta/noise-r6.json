@@ -1,0 +1,21 @@
+{
+  "id": "noise-r6",
+  "scenario": "noise",
+  "label": "noise",
+  "rep": 6,
+  "attacker_ip": null,
+  "benign_ips": [
+    "10.10.10.31",
+    "10.10.10.32",
+    "10.10.10.33",
+    "10.10.10.34",
+    "10.10.10.35",
+    "10.10.10.36"
+  ],
+  "pcap": "/opt/lab/data/pcap/noise-r6.pcap",
+  "raw": "/opt/lab/data/raw/noise-r6.jsonl",
+  "inicio_epoch": 1794967024.716,
+  "fin_epoch": 1794967031.993,
+  "paquetes": 73,
+  "alertas_crudas": 12
+}

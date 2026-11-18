@@ -1,0 +1,16 @@
+{
+  "id": "http_brute-r8",
+  "scenario": "http_brute",
+  "label": "attack",
+  "rep": 8,
+  "attacker_ip": "10.10.10.20",
+  "benign_ips": [
+    "10.10.10.30"
+  ],
+  "pcap": "/opt/lab/data/pcap/http_brute-r8.pcap",
+  "raw": "/opt/lab/data/raw/http_brute-r8.jsonl",
+  "inicio_epoch": 1794967221.661,
+  "fin_epoch": 1794967242.809,
+  "paquetes": 551,
+  "alertas_crudas": 86
+}

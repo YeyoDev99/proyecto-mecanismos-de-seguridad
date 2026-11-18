@@ -1,0 +1,27 @@
+# Parámetros de los agentes. Los valores iniciales coinciden con la Tabla IV
+# del artículo y pueden ajustarse sin tocar el código.
+ventana_s: 60
+umbral_alertas: 5
+alertas_referencia: 10
+pesos:
+  severidad: 0.3
+  confianza: 0.4
+  activo: 0.3
+umbral_decision: 0.6
+umbral_observacion: 0.4
+ttl_base_s: 600
+ttl_max_s: 3600
+intervalo_consulta_s: 5
+umbral_por_categoria:
+  web-application-attack: 2
+  attempted-recon: 5
+criticidad_activos:
+  10.10.20.10: 0.8
+  10.10.20.1: 0.9
+  10.10.30.10: 1.0
+criticidad_por_defecto: 0.6
+protegidas:
+  - 10.10.10.1
+  - 10.10.20.1
+  - 10.10.30.1
+  - 10.10.30.10

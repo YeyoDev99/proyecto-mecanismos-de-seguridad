@@ -1,0 +1,16 @@
+{
+  "id": "ssh_brute-r1",
+  "scenario": "ssh_brute",
+  "label": "attack",
+  "rep": 1,
+  "attacker_ip": "10.10.10.20",
+  "benign_ips": [
+    "10.10.10.30"
+  ],
+  "pcap": "/opt/lab/data/pcap/ssh_brute-r1.pcap",
+  "raw": "/opt/lab/data/raw/ssh_brute-r1.jsonl",
+  "inicio_epoch": 1794967901.002,
+  "fin_epoch": 1794967922.145,
+  "paquetes": 382,
+  "alertas_crudas": 30
+}

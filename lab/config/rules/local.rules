@@ -1,0 +1,32 @@
+# Reglas locales del laboratorio. No usan threshold ni detection_filter:
+# la agrupación temporal se deja deliberadamente al agente de correlación.
+
+alert tcp any any -> 10.10.20.0/24 any ( \
+  msg:"LAB TCP SYN probe"; \
+  flow:to_server; flags:S; \
+  classtype:attempted-recon; priority:3; \
+  sid:1000001; rev:1; )
+
+alert tcp any any -> 10.10.20.0/24 22 ( \
+  msg:"LAB SSH connection attempt"; \
+  flow:to_server; flags:S; \
+  classtype:attempted-recon; priority:3; \
+  sid:1000002; rev:1; )
+
+alert tcp any any -> 10.10.20.0/24 80 ( \
+  msg:"LAB HTTP connection attempt"; \
+  flow:to_server; flags:S; \
+  classtype:attempted-recon; priority:3; \
+  sid:1000003; rev:1; )
+
+alert tcp any any -> 10.10.20.0/24 80 ( \
+  msg:"LAB SQL injection attempt"; \
+  flow:to_server; content:"UNION", nocase; \
+  classtype:web-application-attack; priority:1; \
+  sid:1000004; rev:1; )
+
+alert tcp any any -> 10.10.20.0/24 80 ( \
+  msg:"LAB admin probe"; \
+  flow:to_server; content:"/admin", nocase; \
+  classtype:attempted-recon; priority:2; \
+  sid:1000005; rev:1; )

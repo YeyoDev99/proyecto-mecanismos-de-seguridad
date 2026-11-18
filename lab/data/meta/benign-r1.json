@@ -1,0 +1,16 @@
+{
+  "id": "benign-r1",
+  "scenario": "benign",
+  "label": "benign",
+  "rep": 1,
+  "attacker_ip": null,
+  "benign_ips": [
+    "10.10.10.30"
+  ],
+  "pcap": "/opt/lab/data/pcap/benign-r1.pcap",
+  "raw": "/opt/lab/data/raw/benign-r1.jsonl",
+  "inicio_epoch": 1794966321.026,
+  "fin_epoch": 1794966342.169,
+  "paquetes": 25,
+  "alertas_crudas": 4
+}

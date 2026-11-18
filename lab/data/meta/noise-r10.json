@@ -1,0 +1,21 @@
+{
+  "id": "noise-r10",
+  "scenario": "noise",
+  "label": "noise",
+  "rep": 10,
+  "attacker_ip": null,
+  "benign_ips": [
+    "10.10.10.31",
+    "10.10.10.32",
+    "10.10.10.33",
+    "10.10.10.34",
+    "10.10.10.35",
+    "10.10.10.36"
+  ],
+  "pcap": "/opt/lab/data/pcap/noise-r10.pcap",
+  "raw": "/opt/lab/data/raw/noise-r10.jsonl",
+  "inicio_epoch": 1794967567.644,
+  "fin_epoch": 1794967574.915,
+  "paquetes": 75,
+  "alertas_crudas": 12
+}

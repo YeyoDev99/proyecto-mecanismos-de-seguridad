@@ -1,0 +1,180 @@
+{
+  "config": {
+    "ventana_s": 60,
+    "umbral_alertas": 5,
+    "alertas_referencia": 10,
+    "pesos": {
+      "severidad": 0.3,
+      "confianza": 0.4,
+      "activo": 0.3
+    },
+    "umbral_decision": 0.6,
+    "umbral_observacion": 0.4,
+    "ttl_base_s": 600,
+    "ttl_max_s": 3600,
+    "intervalo_consulta_s": 5,
+    "umbral_por_categoria": {
+      "web-application-attack": 2,
+      "attempted-recon": 5
+    },
+    "criticidad_activos": {
+      "10.10.20.10": 0.8,
+      "10.10.20.1": 0.9,
+      "10.10.30.10": 1.0
+    },
+    "criticidad_por_defecto": 0.6,
+    "protegidas": [
+      "10.10.10.1",
+      "10.10.20.1",
+      "10.10.30.1",
+      "10.10.30.10"
+    ]
+  },
+  "episodios": 60,
+  "resumen": {
+    "baseline": {
+      "episodios": 60,
+      "tp": 40,
+      "fp": 60,
+      "fn": 0,
+      "tn": 0,
+      "precision": 0.4,
+      "sensibilidad": 1.0,
+      "f1": 0.5714,
+      "fpr": 1.0,
+      "tasa_resolucion": 0.0,
+      "mttc_medio_s": 0.2,
+      "mttc_mediana_s": 0.2,
+      "mttc_max_s": 0.2,
+      "politicas_medias": 2.0,
+      "bloqueos_por_episodio": 2.5
+    },
+    "propuesto": {
+      "episodios": 60,
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "tasa_resolucion": 1.0,
+      "mttc_medio_s": 3.297,
+      "mttc_mediana_s": 3.22,
+      "mttc_max_s": 5.357,
+      "politicas_medias": 1.0,
+      "bloqueos_por_episodio": 0.67
+    }
+  },
+  "por_escenario": {
+    "benign": {
+      "baseline": {
+        "episodios": 10,
+        "alertas_medio": 4.0,
+        "tp": 0,
+        "fp": 10,
+        "resueltos": 0,
+        "mttc_medio_s": null
+      },
+      "propuesto": {
+        "episodios": 10,
+        "alertas_medio": 4.0,
+        "tp": 0,
+        "fp": 0,
+        "resueltos": 10,
+        "mttc_medio_s": null
+      }
+    },
+    "http_brute": {
+      "baseline": {
+        "episodios": 10,
+        "alertas_medio": 85.2,
+        "tp": 10,
+        "fp": 10,
+        "resueltos": 0,
+        "mttc_medio_s": 0.2
+      },
+      "propuesto": {
+        "episodios": 10,
+        "alertas_medio": 85.2,
+        "tp": 10,
+        "fp": 0,
+        "resueltos": 10,
+        "mttc_medio_s": 2.863
+      }
+    },
+    "noise": {
+      "baseline": {
+        "episodios": 10,
+        "alertas_medio": 12.0,
+        "tp": 0,
+        "fp": 10,
+        "resueltos": 0,
+        "mttc_medio_s": null
+      },
+      "propuesto": {
+        "episodios": 10,
+        "alertas_medio": 12.0,
+        "tp": 0,
+        "fp": 0,
+        "resueltos": 10,
+        "mttc_medio_s": null
+      }
+    },
+    "recon": {
+      "baseline": {
+        "episodios": 10,
+        "alertas_medio": 206.0,
+        "tp": 10,
+        "fp": 10,
+        "resueltos": 0,
+        "mttc_medio_s": 0.2
+      },
+      "propuesto": {
+        "episodios": 10,
+        "alertas_medio": 206.0,
+        "tp": 10,
+        "fp": 0,
+        "resueltos": 10,
+        "mttc_medio_s": 3.164
+      }
+    },
+    "sqli": {
+      "baseline": {
+        "episodios": 10,
+        "alertas_medio": 14.0,
+        "tp": 10,
+        "fp": 10,
+        "resueltos": 0,
+        "mttc_medio_s": 0.2
+      },
+      "propuesto": {
+        "episodios": 10,
+        "alertas_medio": 14.0,
+        "tp": 10,
+        "fp": 0,
+        "resueltos": 10,
+        "mttc_medio_s": 3.341
+      }
+    },
+    "ssh_brute": {
+      "baseline": {
+        "episodios": 10,
+        "alertas_medio": 29.8,
+        "tp": 10,
+        "fp": 10,
+        "resueltos": 0,
+        "mttc_medio_s": 0.2
+      },
+      "propuesto": {
+        "episodios": 10,
+        "alertas_medio": 29.8,
+        "tp": 10,
+        "fp": 0,
+        "resueltos": 10,
+        "mttc_medio_s": 3.821
+      }
+    }
+  }
+}

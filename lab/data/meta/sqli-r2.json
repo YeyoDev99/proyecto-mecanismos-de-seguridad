@@ -1,0 +1,16 @@
+{
+  "id": "sqli-r2",
+  "scenario": "sqli",
+  "label": "attack",
+  "rep": 2,
+  "attacker_ip": "10.10.10.20",
+  "benign_ips": [
+    "10.10.10.30"
+  ],
+  "pcap": "/opt/lab/data/pcap/sqli-r2.pcap",
+  "raw": "/opt/lab/data/raw/sqli-r2.jsonl",
+  "inicio_epoch": 1794966430.812,
+  "fin_epoch": 1794966452.002,
+  "paquetes": 88,
+  "alertas_crudas": 14
+}
