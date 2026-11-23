@@ -16,3 +16,7 @@ lab/hydra.restore.lock
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Bytecode de Python
+__pycache__/
+*.py[cod]

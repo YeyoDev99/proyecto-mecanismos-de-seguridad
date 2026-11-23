@@ -2,7 +2,7 @@
 """Demostración en vivo: Snort, índice, agentes y bloqueo real en nftables.
 
 Uso (como root, con la topología levantada):
-    python3 -m src.live_demo --escenario ssh_brute --ttl 30
+    python3 -m src.live_demo --escenario ssh_brute --ttl 25
 """
 from __future__ import annotations
 

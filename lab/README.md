@@ -35,8 +35,9 @@ lab/
 
 ## Puesta en marcha
 
-Requisitos: Ubuntu/WSL con Snort 3, nftables, tcpdump, nmap, hydra, sshpass y
-Python 3. La instalación de Snort 3 se documenta en `docs/INSTALACION.md`.
+Requisitos: Ubuntu/WSL con Snort 3, nftables, tcpdump, nmap, hydra, sshpass,
+Python 3 con PyYAML y matplotlib. La instalación de Snort 3 se documenta en
+`docs/INSTALACION.md`; `scripts/setup.sh` verifica e instala el resto.
 
 ```bash
 # 1. levantar la topología y los servicios
@@ -45,15 +46,24 @@ sudo bash scripts/topology.sh up
 # 2. generar el conjunto de episodios (10 repeticiones por escenario)
 sudo bash scripts/generate_dataset.sh
 
-# 3. evaluar los dos esquemas y producir tablas y figuras
+# 3. normalizar las alertas crudas y evaluar los dos esquemas
+python3 -m src.ingest
 python3 -m src.evaluate
 
 # 4. demostración en vivo con aplicación real en nftables
-sudo python3 -m src.live_demo --escenario ssh_brute --ttl 30
+sudo python3 -m src.live_demo --escenario ssh_brute --ttl 25
 ```
 
 Los resultados quedan en `results/`. El detalle de cada tabla y figura se
-explica en `docs/RESULTADOS.md`.
+explica en `docs/RESULTADOS.md`. El TTL de 25 s de la demostración es una
+abreviatura deliberada para que la expiración se observe en pocos segundos; en
+operación se aplica el TTL calculado por riesgo, entre 600 y 3600 s.
+
+La demostración en vivo depende del instante en que se consulta el índice,
+así que el número de alertas agrupadas y la confianza pueden variar entre
+ejecuciones. Los valores citados en el artículo corresponden a la ejecución
+archivada en `results/live_demo.json`; lo que se reproduce es la secuencia
+200 → 000 → 200 y la reversión automática al vencer el TTL.
 
 ## Nota sobre el alcance
 

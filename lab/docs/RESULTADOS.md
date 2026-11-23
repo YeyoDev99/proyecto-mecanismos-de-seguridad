@@ -2,7 +2,9 @@
 
 ## Episodios
 
-Cada episodio dura entre 20 y 30 s. En todos los escenarios de ataque se
+Cada episodio dura alrededor de 21 s, salvo el escenario de ruido
+distribuido, que dura unos 7 s porque encadena seis solicitudes separadas por
+un segundo. En todos los escenarios de ataque se
 ejecuta, en paralelo, tráfico legítimo del cliente `10.10.10.30` con dos
 solicitudes HTTP separadas. Los escenarios son:
 
@@ -54,7 +56,14 @@ sudo bash scripts/topology.sh up
 sudo bash scripts/generate_dataset.sh 10
 python3 -m src.ingest
 python3 -m src.evaluate
-sudo python3 -m src.live_demo --escenario ssh_brute --ttl 30
+sudo python3 -m src.live_demo --escenario ssh_brute --ttl 25
 ```
 
-Las capturas y alertas crudas quedan en `data/` y no se versionan.
+Para que la expiración sea observable, la demostración usa un TTL abreviado de
+25 s; en la evaluación el valor calculado por riesgo se mantiene entre 600 y
+3600 s. Las capturas y alertas crudas quedan en `data/` y no se versionan.
+
+El conteo de alertas y la confianza de la demostración dependen del ciclo de
+consulta y pueden variar ligeramente entre ejecuciones; los valores del artículo
+son los de `results/live_demo.json`. La comprobación reproducible es la secuencia
+HTTP 200 → 000 → 200 y la reversión al vencer el TTL.

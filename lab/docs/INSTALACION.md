@@ -59,9 +59,10 @@ sudo bash scripts/setup.sh
 sudo bash scripts/topology.sh up
 ```
 
-La topología crea los namespaces `ext` (atacante y cliente), `gw` (gateway con
-nftables) e `int` (servidor SSH y HTTP). El host actúa como segmento de gestión
-y ejecuta el índice y los agentes.
+La topología crea los namespaces `ext` (atacante), `client` (cliente legítimo y
+orígenes del tráfico distribuido), `gw` (gateway con nftables) e `int` (servidor
+SSH y HTTP). El host actúa como segmento de gestión y ejecuta el índice y los
+agentes.
 
 ## 5. Verificación rápida
 
