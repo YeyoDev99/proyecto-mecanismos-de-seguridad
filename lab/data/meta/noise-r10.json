@@ -14,8 +14,8 @@
   ],
   "pcap": "/opt/lab/data/pcap/noise-r10.pcap",
   "raw": "/opt/lab/data/raw/noise-r10.jsonl",
-  "inicio_epoch": 1794967567.644,
-  "fin_epoch": 1794967574.915,
-  "paquetes": 75,
+  "inicio_epoch": 1795711414.029,
+  "fin_epoch": 1795711421.264,
+  "paquetes": 73,
   "alertas_crudas": 12
 }

@@ -1,0 +1,6 @@
+$ python3 -m src.evaluate
+episodios evaluados: 60
+esquema       TP  FP  FN   Prec   Sens     F1    FPR  Resuelto    MTTC
+Reactivo      40  60   0  0.400  1.000  0.571  1.000     0.000    0.20
+Propuesto     40   0   0  1.000  1.000  1.000  0.000     1.000    3.35
+resultados en /mnt/e/college stuff/9th semester/mecanismos de seguridad informatica/Articulo_IEEE_LaTeX/lab/results

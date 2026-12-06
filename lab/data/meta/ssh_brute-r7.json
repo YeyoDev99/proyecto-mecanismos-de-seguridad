@@ -9,8 +9,8 @@
   ],
   "pcap": "/opt/lab/data/pcap/ssh_brute-r7.pcap",
   "raw": "/opt/lab/data/raw/ssh_brute-r7.jsonl",
-  "inicio_epoch": 1794968049.16,
-  "fin_epoch": 1794968070.298,
-  "paquetes": 384,
+  "inicio_epoch": 1795710912.773,
+  "fin_epoch": 1795710933.92,
+  "paquetes": 383,
   "alertas_crudas": 30
 }

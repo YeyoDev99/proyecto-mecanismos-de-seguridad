@@ -9,8 +9,8 @@
   ],
   "pcap": "/opt/lab/data/pcap/recon-r1.pcap",
   "raw": "/opt/lab/data/raw/recon-r1.jsonl",
-  "inicio_epoch": 1794966221.932,
-  "fin_epoch": 1794966243.086,
-  "paquetes": 425,
+  "inicio_epoch": 1795710080.478,
+  "fin_epoch": 1795710101.673,
+  "paquetes": 427,
   "alertas_crudas": 206
 }

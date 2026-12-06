@@ -9,8 +9,8 @@
   ],
   "pcap": "/opt/lab/data/pcap/sqli-r3.pcap",
   "raw": "/opt/lab/data/raw/sqli-r3.jsonl",
-  "inicio_epoch": 1794966569.19,
-  "fin_epoch": 1794966590.35,
-  "paquetes": 86,
-  "alertas_crudas": 14
+  "inicio_epoch": 1795710424.36,
+  "fin_epoch": 1795710445.585,
+  "paquetes": 87,
+  "alertas_crudas": 19
 }

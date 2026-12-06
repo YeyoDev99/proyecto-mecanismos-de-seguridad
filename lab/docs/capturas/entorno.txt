@@ -1,0 +1,30 @@
+$ snort -V | grep Version
+  o"  )~   Version 3.13.2.0
+
+$ python3 --version
+Python 3.14.4
+
+$ ip netns list
+int (id: 3)
+gw (id: 2)
+client (id: 1)
+ext (id: 0)
+
+$ ip -br addr show mgmt0
+mgmt0@bmgmt0     UP             10.10.30.10/24 fe80::1cb8:8bff:fe9e:bfe6/64 
+
+$ ip netns exec gw nft list chain inet filter forward
+table inet filter {
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		ip saddr @blocklist drop
+	}
+}
+
+$ ip netns exec gw nft list set inet filter blocklist
+table inet filter {
+	set blocklist {
+		type ipv4_addr
+		flags timeout
+	}
+}

@@ -9,8 +9,8 @@
   ],
   "pcap": "/opt/lab/data/pcap/benign-r10.pcap",
   "raw": "/opt/lab/data/raw/benign-r10.jsonl",
-  "inicio_epoch": 1794967542.954,
-  "fin_epoch": 1794967564.097,
+  "inicio_epoch": 1795711389.392,
+  "fin_epoch": 1795711410.532,
   "paquetes": 25,
   "alertas_crudas": 4
 }

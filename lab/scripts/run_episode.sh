@@ -49,7 +49,7 @@ limpiar_bloqueos
 echo "[$ID] captura en $PCAP" | tee -a "$LOG"
 
 # Captura en el pie externo del gateway.
-ns gw tcpdump -Z root -i gwe0 -n -s 96 -U -w "$PCAP" "tcp" >/dev/null 2>&1 &
+ns gw tcpdump -Z root -i gwe0 -n -s 0 -U -w "$PCAP" "tcp" >/dev/null 2>&1 &
 TCPDUMP_PID=$!
 sleep 1
 

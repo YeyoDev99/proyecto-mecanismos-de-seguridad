@@ -9,8 +9,8 @@
   ],
   "pcap": "/opt/lab/data/pcap/http_brute-r2.pcap",
   "raw": "/opt/lab/data/raw/http_brute-r2.jsonl",
-  "inicio_epoch": 1794966405.824,
-  "fin_epoch": 1794966427.002,
-  "paquetes": 551,
-  "alertas_crudas": 86
+  "inicio_epoch": 1795710264.577,
+  "fin_epoch": 1795710285.72,
+  "paquetes": 545,
+  "alertas_crudas": 84
 }

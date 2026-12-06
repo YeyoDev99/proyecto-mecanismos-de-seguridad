@@ -60,11 +60,11 @@
       "f1": 1.0,
       "fpr": 0.0,
       "tasa_resolucion": 1.0,
-      "mttc_medio_s": 3.297,
-      "mttc_mediana_s": 3.22,
-      "mttc_max_s": 5.357,
-      "politicas_medias": 1.0,
-      "bloqueos_por_episodio": 0.67
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "mttc_max_s": 5.343,
+      "politicas_medias": 1.25,
+      "bloqueos_por_episodio": 0.83
     }
   },
   "por_escenario": {
@@ -101,7 +101,7 @@
         "tp": 10,
         "fp": 0,
         "resueltos": 10,
-        "mttc_medio_s": 2.863
+        "mttc_medio_s": 3.092
       }
     },
     "noise": {
@@ -137,13 +137,13 @@
         "tp": 10,
         "fp": 0,
         "resueltos": 10,
-        "mttc_medio_s": 3.164
+        "mttc_medio_s": 3.292
       }
     },
     "sqli": {
       "baseline": {
         "episodios": 10,
-        "alertas_medio": 14.0,
+        "alertas_medio": 19.0,
         "tp": 10,
         "fp": 10,
         "resueltos": 0,
@@ -151,17 +151,17 @@
       },
       "propuesto": {
         "episodios": 10,
-        "alertas_medio": 14.0,
+        "alertas_medio": 19.0,
         "tp": 10,
         "fp": 0,
         "resueltos": 10,
-        "mttc_medio_s": 3.341
+        "mttc_medio_s": 3.583
       }
     },
     "ssh_brute": {
       "baseline": {
         "episodios": 10,
-        "alertas_medio": 29.8,
+        "alertas_medio": 30.0,
         "tp": 10,
         "fp": 10,
         "resueltos": 0,
@@ -169,11 +169,11 @@
       },
       "propuesto": {
         "episodios": 10,
-        "alertas_medio": 29.8,
+        "alertas_medio": 30.0,
         "tp": 10,
         "fp": 0,
         "resueltos": 10,
-        "mttc_medio_s": 3.821
+        "mttc_medio_s": 3.446
       }
     }
   }

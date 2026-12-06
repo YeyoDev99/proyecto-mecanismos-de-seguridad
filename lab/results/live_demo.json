@@ -1,60 +1,60 @@
 [
   {
-    "ts": "2026-11-18T02:19:36.701617+00:00",
+    "ts": "2026-11-27T00:28:06.078568+00:00",
     "evento": "sensores_listos",
-    "snort": 37012,
-    "indice": 37009
+    "snort": 873,
+    "indice": 867
   },
   {
-    "ts": "2026-11-18T02:19:37.099101+00:00",
+    "ts": "2026-11-27T00:28:06.094477+00:00",
     "evento": "conectividad_inicial",
     "http": "200"
   },
   {
-    "ts": "2026-11-18T02:19:37.100074+00:00",
+    "ts": "2026-11-27T00:28:06.095280+00:00",
     "evento": "ataque_iniciado",
     "escenario": "ssh_brute",
-    "pid": 37021
+    "pid": 896
   },
   {
-    "ts": "2026-11-18T02:19:41.278659+00:00",
+    "ts": "2026-11-27T00:28:08.211316+00:00",
     "evento": "alertas_nuevas",
-    "n": 12,
+    "n": 28,
     "ultima": "LAB SSH connection attempt",
     "origen": "10.10.10.20"
   },
   {
-    "ts": "2026-11-18T02:19:41.279148+00:00",
+    "ts": "2026-11-27T00:28:08.211721+00:00",
     "evento": "patron",
     "src": "10.10.10.20",
     "dst": "10.10.20.10",
     "categoria": "attempted-recon",
-    "alertas": 12,
-    "confianza": 0.98,
-    "riesgo": 0.7819,
+    "alertas": 28,
+    "confianza": 0.993,
+    "riesgo": 0.7871,
     "accion": "bloquear"
   },
   {
-    "ts": "2026-11-18T02:19:41.404899+00:00",
+    "ts": "2026-11-27T00:28:08.253314+00:00",
     "evento": "politica_aplicada",
     "aplicada": true,
     "ip": "10.10.10.20",
-    "ttl": 25,
-    "riesgo": 0.782
+    "ttl": 60,
+    "riesgo": 0.787
   },
   {
-    "ts": "2026-11-18T02:19:44.431767+00:00",
+    "ts": "2026-11-27T00:28:11.279183+00:00",
     "evento": "verificacion_bloqueo",
     "http": "000",
     "bloqueada": true
   },
   {
-    "ts": "2026-11-18T02:19:44.431866+00:00",
+    "ts": "2026-11-27T00:28:11.279234+00:00",
     "evento": "esperando_expiracion",
-    "ttl": 25
+    "ttl": 60
   },
   {
-    "ts": "2026-11-18T02:20:15.459770+00:00",
+    "ts": "2026-11-27T00:29:17.313226+00:00",
     "evento": "verificacion_expiracion",
     "http": "200",
     "bloqueada": false

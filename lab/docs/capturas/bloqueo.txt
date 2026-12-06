@@ -1,0 +1,30 @@
+$ ip netns exec gw nft list chain inet filter forward
+table inet filter {
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		ip saddr @blocklist drop
+	}
+}
+
+$ ip netns exec gw nft list set inet filter blocklist
+table inet filter {
+	set blocklist {
+		type ipv4_addr
+		flags timeout
+		elements = { 10.10.10.20 timeout 1m expires 59s756ms }
+	}
+}
+
+$ ip netns exec ext curl -s -o /dev/null -m 3 -w "%{http_code}" http://10.10.20.10/; echo
+000
+
+$ ip netns exec gw nft list set inet filter blocklist
+table inet filter {
+	set blocklist {
+		type ipv4_addr
+		flags timeout
+	}
+}
+
+$ ip netns exec ext curl -s -o /dev/null -m 3 -w "%{http_code}" http://10.10.20.10/; echo
+200

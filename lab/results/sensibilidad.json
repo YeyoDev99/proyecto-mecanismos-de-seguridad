@@ -1,0 +1,203 @@
+{
+  "config_base": {
+    "ventana_s": 60,
+    "umbral_alertas": 5,
+    "alertas_referencia": 10,
+    "pesos": {
+      "severidad": 0.3,
+      "confianza": 0.4,
+      "activo": 0.3
+    },
+    "umbral_decision": 0.6,
+    "umbral_observacion": 0.4,
+    "ttl_base_s": 600,
+    "ttl_max_s": 3600,
+    "intervalo_consulta_s": 5,
+    "umbral_por_categoria": {
+      "web-application-attack": 2,
+      "attempted-recon": 5
+    },
+    "criticidad_activos": {
+      "10.10.20.10": 0.8,
+      "10.10.20.1": 0.9,
+      "10.10.30.10": 1.0
+    },
+    "criticidad_por_defecto": 0.6,
+    "protegidas": [
+      "10.10.10.1",
+      "10.10.20.1",
+      "10.10.30.1",
+      "10.10.30.10"
+    ]
+  },
+  "variantes": [
+    {
+      "variante": "base",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "recon=3",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "recon=4",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "recon=7",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "sqli=3",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "ventana=30",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "ventana=120",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "consulta=1s",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 0.728,
+      "mttc_mediana_s": 0.726,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "consulta=2s",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 1.203,
+      "mttc_mediana_s": 1.135,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "consulta=10s",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 5.853,
+      "mttc_mediana_s": 5.333,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "tau=0.5",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.25
+    },
+    {
+      "variante": "tau=0.7",
+      "tp": 40,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "mttc_medio_s": 3.353,
+      "mttc_mediana_s": 3.704,
+      "politicas_medias": 1.23
+    }
+  ]
+}
