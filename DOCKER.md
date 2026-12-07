@@ -30,6 +30,20 @@ command: ["python", "-m", "src.live_feed", "--datos", "/app/data",
           "--feed", "/feed", "--velocidad", "50"]
 ```
 
+## Controles desde el dashboard
+
+El frontend es una consola interactiva: el profesor puede, en tiempo real,
+- **pausar / reanudar** el replay,
+- cambiar la **velocidad** (5x a 200x),
+- **ejecutar un escenario completo** (recon, fuerza bruta SSH/HTTP, SQLi,
+  benigno, ruido) o **todos** los episodios,
+- **ejecutar un episodio puntual** desde la tabla de episodios,
+- **reiniciar el feed**, **limpiar el índice** y **re-ejecutar la evaluación**,
+- buscar alertas en el índice por IP, SID, categoría o texto libre.
+
+Los comandos viajan por `commands.jsonl` en el volumen compartido `/feed`:
+`POST /api/control {"t":"escenario","s":"sqli"}` desde cualquier cliente.
+
 ## Qué muestra el dashboard
 
 - **KPIs**: precisión, FPR, MTTC y contadores de la corrida en vivo.

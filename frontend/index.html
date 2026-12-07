@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Correlación de Alertas IDS/IPS — Laboratorio</title>
+<title>Consola SOC — Correlación de Alertas IDS/IPS</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
         <path d="M8.5 12l2.5 2.5 4.5-5"/>
       </svg>
       <div>
-        <div class="brand-title">SOC · Laboratorio de correlación</div>
+        <div class="brand-title">Consola SOC · Laboratorio</div>
         <div class="brand-sub">IDS/IPS · Agentes de IA · Bloqueo adaptativo</div>
       </div>
     </div>
@@ -26,35 +26,55 @@
     </div>
   </header>
 
+  <section class="deck">
+    <div class="deck-group">
+      <button class="btn primary" id="btnPlay">En pausa</button>
+      <label class="ctl-label">Velocidad
+        <select id="selVel">
+          <option value="5">5x</option>
+          <option value="10">10x</option>
+          <option value="25" selected>25x</option>
+          <option value="50">50x</option>
+          <option value="100">100x</option>
+          <option value="200">200x</option>
+        </select>
+      </label>
+    </div>
+    <div class="deck-group">
+      <span class="ctl-label">Ejecutar escenario</span>
+      <div class="btn-row" id="scenarioBtns"></div>
+    </div>
+    <div class="deck-group">
+      <button class="btn" id="btnTodos">Todos</button>
+      <button class="btn" id="btnReiniciar">Reiniciar feed</button>
+      <button class="btn" id="btnEvaluar">Re-evaluar</button>
+      <button class="btn danger-ghost" id="btnResetIdx">Limpiar índice</button>
+    </div>
+    <div class="deck-group indexer-chip" id="indexerChip">índice: …</div>
+  </section>
+
   <section class="kpis" id="kpis">
     <div class="kpi"><span class="kpi-label">Precisión</span><span class="kpi-value" id="kpiPrecision">—</span><span class="kpi-sub" id="kpiPrecisionSub"></span></div>
     <div class="kpi"><span class="kpi-label">Tasa de falsos positivos</span><span class="kpi-value danger" id="kpiFpr">—</span><span class="kpi-sub" id="kpiFprSub"></span></div>
     <div class="kpi"><span class="kpi-label">MTTC medio</span><span class="kpi-value" id="kpiMttc">—</span><span class="kpi-sub">segundos hasta contención</span></div>
     <div class="kpi"><span class="kpi-label">Episodios</span><span class="kpi-value" id="kpiEpisodios">—</span><span class="kpi-sub" id="kpiEpisodiosSub"></span></div>
-    <div class="kpi"><span class="kpi-label">Alertas procesadas</span><span class="kpi-value" id="kpiAlertas">0</span><span class="kpi-sub">en la corrida actual</span></div>
+    <div class="kpi"><span class="kpi-label">Alertas vistas</span><span class="kpi-value" id="kpiAlertas">0</span><span class="kpi-sub">indexadas: <span id="kpiIndexadas">0</span></span></div>
     <div class="kpi"><span class="kpi-label">Políticas activas</span><span class="kpi-value warn" id="kpiPoliticas">0</span><span class="kpi-sub">bloqueos vigentes</span></div>
   </section>
 
-  <main class="grid">
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="live">En vivo</button>
+    <button class="tab" data-tab="episodios">Episodios</button>
+    <button class="tab" data-tab="indice">Índice</button>
+    <button class="tab" data-tab="politicas">Políticas</button>
+    <button class="tab" data-tab="topologia">Topología</button>
+    <button class="tab" data-tab="metricas">Métricas</button>
+    <button class="tab" data-tab="config">Parámetros</button>
+  </nav>
 
-    <section class="panel span-4">
-      <div class="panel-head">
-        <h2>Topología del laboratorio</h2>
-        <span class="panel-tag">3 segmentos · namespaces</span>
-      </div>
-      <div class="topology" id="topology"></div>
-      <div class="legend">
-        <span><i class="sw sw-ext"></i>Externa 10.10.10.0/24</span>
-        <span><i class="sw sw-int"></i>Interna 10.10.20.0/24</span>
-        <span><i class="sw sw-mgt"></i>Gestión 10.10.30.0/24</span>
-      </div>
-    </section>
+  <main class="tabpanels">
 
-    <section class="panel span-8">
-      <div class="panel-head">
-        <h2>Monitor en vivo</h2>
-        <span class="panel-tag" id="liveTag">replay acelerado</span>
-      </div>
+    <section class="tabpage active" id="page-live">
       <div class="live-wrap">
         <div class="feed" id="feed"></div>
         <aside class="blocklist">
@@ -64,55 +84,140 @@
       </div>
     </section>
 
-    <section class="panel span-7">
-      <div class="panel-head">
-        <h2>Comparación de esquemas</h2>
-        <div class="seg-toggle" id="schemeToggle">
-          <button data-scheme="propuesto" class="active">Propuesto</button>
-          <button data-scheme="baseline">Reactivo</button>
+    <section class="tabpage" id="page-episodios">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Episodios del experimento</h2>
+          <div class="seg-toggle" id="schemeToggle">
+            <button data-scheme="propuesto" class="active">Propuesto</button>
+            <button data-scheme="baseline">Reactivo</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="episodeTable">
+            <thead>
+              <tr><th>Episodio</th><th>Escenario</th><th>Etiqueta</th><th>Alertas</th><th>Políticas</th><th>MTTC</th><th>Resultado</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
-      <div class="compare" id="compare"></div>
-      <div class="chart-wrap">
-        <div class="chart-title">Alertas por escenario</div>
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-head">
+          <h2>Detalle de alertas</h2>
+          <span class="panel-tag" id="alertEpTag">selecciona un episodio</span>
+        </div>
+        <div class="table-wrap slim">
+          <table class="table" id="alertTable">
+            <thead>
+              <tr><th>Hora</th><th>Origen</th><th>Destino</th><th>Firma</th><th>Categoría</th><th>Prioridad</th></tr>
+            </thead>
+            <tbody><tr><td colspan="6" class="empty-row">Haz clic en un episodio para ver sus alertas</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpage" id="page-indice">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Buscador del índice</h2>
+          <span class="panel-tag" id="idxTag">Wazuh-compatible · SQLite</span>
+        </div>
+        <div class="searchbar">
+          <input id="qSrc" placeholder="IP origen contiene…" class="inp">
+          <input id="qSid" placeholder="SID exacto (ej. 1000001)" class="inp sm">
+          <input id="qCat" placeholder="categoría" class="inp sm">
+          <input id="qTexto" placeholder="texto libre" class="inp">
+          <button class="btn primary" id="btnBuscar">Buscar</button>
+        </div>
+        <div class="table-wrap slim">
+          <table class="table" id="idxTable">
+            <thead>
+              <tr><th>Timestamp</th><th>Origen</th><th>Destino</th><th>SID</th><th>Mensaje</th><th>Categoría</th><th>Prioridad</th></tr>
+            </thead>
+            <tbody><tr><td colspan="7" class="empty-row">Ejecuta una búsqueda</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpage" id="page-politicas">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Políticas de bloqueo</h2>
+          <span class="panel-tag">generadas por el agente de decisión</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="polTable">
+            <thead>
+              <tr><th>ID</th><th>Origen</th><th>Destino</th><th>Riesgo</th><th>Categoría</th><th>TTL</th><th>Expira</th><th>Episodio</th><th>Estado</th></tr>
+            </thead>
+            <tbody><tr><td colspan="9" class="empty-row">sin políticas registradas</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpage" id="page-topologia">
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><h2>Topología del laboratorio</h2><span class="panel-tag">3 segmentos · namespaces</span></div>
+          <div class="topology" id="topology"></div>
+          <div class="legend">
+            <span><i class="sw sw-ext"></i>Externa 10.10.10.0/24</span>
+            <span><i class="sw sw-int"></i>Interna 10.10.20.0/24</span>
+            <span><i class="sw sw-mgt"></i>Gestión 10.10.30.0/24</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Flujo de datos</h2><span class="panel-tag">detección → decisión → bloqueo</span></div>
+          <ol class="steps">
+            <li><b>1 · Detección</b> — Snort 3 en modo IDS inspecciona el tráfico del gateway y escribe alertas JSON (alert_json).</li>
+            <li><b>2 · Centralización</b> — el recolector normaliza cada evento y lo envía al índice compatible con Wazuh Indexer.</li>
+            <li><b>3 · Correlación</b> — el conector consulta el índice cada 5 s; el agente de correlación agrupa alertas por origen+destino+categoría en ventanas de 60 s.</li>
+            <li><b>4 · Decisión</b> — el agente de decisión calcula el riesgo R = ws·S + wc·C + wa·A; si R ≥ 0.6 genera la política.</li>
+            <li><b>5 · Aplicación</b> — el aplicador valida la IP y la agrega al conjunto nftables con TTL (600–3600 s); la regla forward descarta el tráfico.</li>
+            <li><b>6 · Expiración</b> — al vencer el TTL el bloqueo se revierte solo; cada política queda auditada en JSONL.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpage" id="page-metricas">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Comparación de esquemas</h2>
+          <span class="panel-tag">60 episodios · evaluación pareada</span>
+        </div>
+        <div class="compare" id="compare"></div>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-head"><h2>Alertas por escenario</h2><span class="panel-tag">media por episodio</span></div>
         <div id="scenarioChart" class="chart"></div>
       </div>
-    </section>
-
-    <section class="panel span-5">
-      <div class="panel-head">
-        <h2>Episodios</h2>
-        <span class="panel-tag" id="episodeCount"></span>
-      </div>
-      <div class="table-wrap">
-        <table class="table" id="episodeTable">
-          <thead>
-            <tr><th>Episodio</th><th>Escenario</th><th>Alertas</th><th>Políticas</th><th>Resultado</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-head"><h2>Resumen del experimento</h2></div>
+        <div class="resumen-grid" id="resumenGrid"></div>
       </div>
     </section>
 
-    <section class="panel span-12">
-      <div class="panel-head">
-        <h2>Detalle de alertas</h2>
-        <span class="panel-tag" id="alertEpTag">selecciona un episodio</span>
-      </div>
-      <div class="table-wrap slim">
-        <table class="table" id="alertTable">
-          <thead>
-            <tr><th>Hora</th><th>Origen</th><th>Destino</th><th>Firma</th><th>Categoría</th><th>Prioridad</th></tr>
-          </thead>
-          <tbody><tr><td colspan="6" class="empty-row">Haz clic en un episodio para ver sus alertas</td></tr></tbody>
-        </table>
+    <section class="tabpage" id="page-config">
+      <div class="panel">
+        <div class="panel-head"><h2>Parámetros del sistema</h2><span class="panel-tag">congelados antes de la campaña · Tabla IV</span></div>
+        <div class="table-wrap slim">
+          <table class="table" id="cfgTable">
+            <thead><tr><th>Parámetro</th><th>Valor</th><th>Descripción</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
   </main>
 
   <footer class="foot">
-    <span>Snort 3 · nftables · Índice compatible Wazuh · Python</span>
+    <span>Snort 3 · nftables · Índice compatible Wazuh · Python · Docker</span>
     <span id="footStats"></span>
   </footer>
 </div>

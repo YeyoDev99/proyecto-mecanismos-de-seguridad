@@ -12,7 +12,11 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
+import subprocess
+import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -133,6 +137,57 @@ class Api:
             pass
         return {"aplicadas": aplicadas, "expiradas": expiradas, "historico": historico}
 
+    def indexer_estado(self) -> dict:
+        url = os.environ.get("INDEXER_URL", "http://indexer:9200")
+        try:
+            with urllib.request.urlopen(f"{url}/health", timeout=2) as resp:
+                return {"ok": True, "indexer": json.loads(resp.read().decode())}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def indexer_reset(self) -> dict:
+        url = os.environ.get("INDEXER_URL", "http://indexer:9200")
+        try:
+            req = urllib.request.Request(f"{url}/reset", data=b"{}",
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                return json.loads(resp.read().decode())
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def indexer_buscar(self, q: dict) -> dict:
+        url = os.environ.get("INDEXER_URL", "http://indexer:9200")
+        ahora = __import__("time").time()
+        params = f"from=0&to={ahora + 86400:.0f}&size=10000"
+        try:
+            with urllib.request.urlopen(
+                f"{url}/wazuh-alerts/_search?{params}", timeout=5
+            ) as resp:
+                payload = json.loads(resp.read().decode())
+        except Exception as exc:
+            return {"ok": False, "error": str(exc), "hits": []}
+        hits = [h.get("_source", {}) for h in payload.get("hits", {}).get("hits", [])]
+        src = (q.get("src") or [""])[0].strip()
+        sid = (q.get("sid") or [""])[0].strip()
+        cat = (q.get("categoria") or [""])[0].strip()
+        texto = (q.get("q") or [""])[0].strip().lower()
+        limite = min(int((q.get("limit") or ["200"])[0]), 1000)
+        out = []
+        for a in hits:
+            if src and src not in str(a.get("src_ip", "")):
+                continue
+            if sid and str(a.get("sid")) != sid:
+                continue
+            if cat and cat != str(a.get("categoria", "")):
+                continue
+            if texto and texto not in json.dumps(a, ensure_ascii=False).lower():
+                continue
+            out.append(a)
+            if len(out) >= limite:
+                break
+        return {"ok": True, "total": payload.get("hits", {}).get("total", {}).get("value", len(hits)),
+                "devueltas": len(out), "hits": out}
+
     def topologia(self) -> dict:
         return {
             "nodos": [
@@ -183,6 +238,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/policies": api.politicas,
             "/api/config": api.config,
             "/api/topology": api.topologia,
+            "/api/indexer": api.indexer_estado,
         }
         if path == "/api/feed":
             limit = int(query.get("limit", ["200"])[0])
@@ -190,12 +246,68 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/alerts"):
             ep = query.get("episode", [""])[0]
             return self._json(200, {"episode": ep, "alerts": api.alertas_episodio(ep)})
+        if path == "/api/indexer/search":
+            return self._json(200, api.indexer_buscar(query))
         if path in rutas:
             try:
                 return self._json(200, rutas[path]())
             except Exception as exc:  # noqa: BLE001
                 return self._json(500, {"error": str(exc)})
         self._json(404, {"error": "ruta no encontrada"})
+
+    _evaluando = threading.Lock()
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            body = json.loads(raw.decode() or "{}")
+        except json.JSONDecodeError:
+            return self._json(400, {"error": "JSON inválido"})
+
+        if path == "/api/control":
+            return self._control(body)
+        if path == "/api/evaluate":
+            return self._evaluate()
+        if path == "/api/indexer/reset":
+            return self._json(200, self.api.indexer_reset())
+        self._json(404, {"error": "ruta no encontrada"})
+
+    def _control(self, body: dict):
+        t = body.get("t")
+        validos = {"velocidad", "pausa", "episodio", "escenario", "todos", "reiniciar"}
+        if t not in validos:
+            return self._json(400, {"error": f"comando inválido: {t}"})
+        cmd_path = self.api.feed / "commands.jsonl"
+        try:
+            cmd_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(cmd_path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(body, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            return self._json(500, {"error": str(exc)})
+        return self._json(200, {"ok": True, "cmd": t})
+
+    def _evaluate(self):
+        if not self._evaluando.acquire(blocking=False):
+            return self._json(409, {"error": "ya hay una evaluación en curso"})
+
+        def trabajo():
+            try:
+                lab = self.api.lab
+                subprocess.run(
+                    ["python", "-m", "src.evaluate", "--datos", str(lab / "data"),
+                     "--resultados", str(lab / "results")],
+                    cwd=str(lab), capture_output=True, text=True, timeout=600,
+                )
+            except Exception:
+                pass
+            finally:
+                self._evaluando.release()
+
+        threading.Thread(target=trabajo, daemon=True).start()
+        return self._json(200, {"ok": True, "msg": "evaluación en curso"})
 
     def log_message(self, fmt, *args):
         return

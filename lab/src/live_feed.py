@@ -6,6 +6,17 @@ mismo pipeline de los agentes reales (correlación -> decisión) con un
 reloj simulado, emitiendo eventos JSONL a un directorio compartido que
 consume la API y el frontend.
 
+Canal de control: la API agrega líneas JSON a ``commands.jsonl`` dentro
+del directorio del feed; este proceso las consume entre ciclos.
+
+Comandos soportados:
+    {"t":"velocidad","v":50}        velocidad del replay (sim-s / wall-s)
+    {"t":"pausa","v":true}          pausa el replay
+    {"t":"episodio","id":"ssh_brute-r3"}   ejecuta un episodio ya
+    {"t":"escenario","s":"sqli"}    ejecuta todos los del escenario
+    {"t":"todos"}                   reencola los 60 episodios
+    {"t":"reiniciar"}               limpia el feed y los contadores
+
 Uso:
     python3 -m src.live_feed --feed /feed --velocidad 25
 """
@@ -15,6 +26,8 @@ import argparse
 import json
 import math
 import time
+import urllib.request
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -24,7 +37,6 @@ from .decision import AgenteDecision
 from .models import Alerta
 
 RAIZ = Path(__file__).resolve().parents[1]
-MAX_EVENTOS = 4000
 
 
 class Feed:
@@ -35,6 +47,8 @@ class Feed:
         self.dir.mkdir(parents=True, exist_ok=True)
         self.eventos_path = self.dir / "events.jsonl"
         self.state_path = self.dir / "state.json"
+        self.cmd_path = self.dir / "commands.jsonl"
+        self.cmd_offset = 0
         self.seq = 0
         self.state = {
             "corriendo": True,
@@ -44,12 +58,15 @@ class Feed:
             "total_episodios": 0,
             "ciclo": 0,
             "alertas_vistas": 0,
+            "alertas_indexadas": 0,
             "patrones": 0,
             "politicas": 0,
             "observaciones": 0,
             "politicas_activas": [],
             "escenarios": {},
             "velocidad": 1.0,
+            "pausa": False,
+            "ultima_colada": 0,
         }
         self._guardar_state()
 
@@ -64,7 +81,6 @@ class Feed:
         }
         with open(self.eventos_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(ev, ensure_ascii=False) + "\n")
-        # Rotación simple: conservar solo la última mitad si crece mucho.
         try:
             if self.eventos_path.stat().st_size > 8 * 1024 * 1024:
                 lineas = self.eventos_path.read_text(encoding="utf-8").splitlines()
@@ -74,6 +90,17 @@ class Feed:
         except OSError:
             pass
         return ev
+
+    def reiniciar(self):
+        self.eventos_path.write_text("", encoding="utf-8")
+        self.state.update(
+            episodio_actual=None, ciclo=0, alertas_vistas=0,
+            alertas_indexadas=0, patrones=0, politicas=0,
+            observaciones=0, politicas_activas=[], escenarios={},
+            pausa=False, ultima_colada=0, episodios_completados=0,
+        )
+        self.seq = 0
+        self._guardar_state()
 
     def actualizar(self, **kw):
         self.state.update(kw)
@@ -104,7 +131,30 @@ def cargar_episodios(datos: Path) -> list[dict]:
     return episodios
 
 
-def correr_episodio(ep: dict, cfg: dict, feed: Feed, velocidad: float):
+class Indexador:
+    """Publica lotes de alertas en el índice compatible con Wazuh."""
+
+    def __init__(self, url: str | None):
+        self.url = (url or "").rstrip("/") or None
+
+    def enviar(self, alertas: list[Alerta]) -> int:
+        if not self.url or not alertas:
+            return 0
+        payload = {"alerts": [a.to_dict() for a in alertas]}
+        req = urllib.request.Request(
+            f"{self.url}/_bulk",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                return int(json.loads(resp.read().decode()).get("indexed", 0))
+        except Exception:
+            return 0
+
+
+def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
+                    indexador: Indexador, on_cycle):
     meta, alertas = ep["meta"], ep["alertas"]
     feed.evento(
         "episodio_inicio",
@@ -116,6 +166,7 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, velocidad: float):
             "attacker_ip": meta.get("attacker_ip"),
             "benign_ips": meta.get("benign_ips") or [],
             "n_alertas": len(alertas),
+            "manual": bool(ep.get("manual")),
         },
         alertas[0].timestamp,
     )
@@ -149,6 +200,10 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, velocidad: float):
     ciclo = 0
 
     while siguiente <= t_fin.timestamp() + intervalo:
+        on_cycle()
+        if ctl["pausa"]:
+            time.sleep(0.4)
+            continue
         ahora = datetime.fromtimestamp(siguiente, tz=timezone.utc)
         nuevas = []
         while idx < len(alertas) and alertas[idx].timestamp <= ahora:
@@ -158,12 +213,15 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, velocidad: float):
 
         if nuevas:
             feed.state["alertas_vistas"] += len(nuevas)
+            n_idx = indexador.enviar(nuevas)
+            feed.state["alertas_indexadas"] += n_idx
             feed.evento(
                 "alertas",
                 {
                     "episode": meta["id"],
                     "nuevas": len(nuevas),
                     "total": idx,
+                    "indexadas": n_idx,
                     "muestra": [a.to_dict() for a in nuevas[:5]],
                 },
                 ahora,
@@ -208,9 +266,11 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, velocidad: float):
             episodio_actual=meta["id"],
             ciclo=ciclo,
             politicas_activas=activas,
+            velocidad=ctl["velocidad"],
+            pausa=ctl["pausa"],
         )
         siguiente += intervalo
-        time.sleep(min(intervalo / velocidad, 0.5))
+        time.sleep(min(intervalo / ctl["velocidad"], 0.5))
 
     for pol in activas:
         feed.evento(
@@ -236,6 +296,8 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, velocidad: float):
         episodio_actual=None,
         ciclo=0,
         politicas_activas=[],
+        velocidad=ctl["velocidad"],
+        pausa=ctl["pausa"],
         episodios_completados=feed.state["episodios_completados"] + 1,
     )
     esc = meta.get("scenario", "?")
@@ -252,27 +314,100 @@ def main(argv=None) -> int:
     ap.add_argument("--feed", default="/feed")
     ap.add_argument("--velocidad", type=float, default=25.0,
                     help="segundos simulados por segundo real")
+    ap.add_argument("--indexer", default=None,
+                    help="URL base del índice compatible con Wazuh (opcional)")
     ap.add_argument("--config", default=None)
-    ap.add_argument("--una-vuelta", action="store_true",
-                    help="recorre los episodios una sola vez y termina")
     args = ap.parse_args(argv)
 
     cfg = cargar_config(args.config)
     datos = Path(args.datos)
     feed = Feed(Path(args.feed))
+    indexador = Indexador(args.indexer)
+    ctl = {"velocidad": args.velocidad, "pausa": False}
     feed.actualizar(velocidad=args.velocidad)
+
     episodios = cargar_episodios(datos)
+    por_id = {e["meta"]["id"]: e for e in episodios}
     feed.actualizar(total_episodios=len(episodios))
     feed.evento("feed_inicio", {"episodios": len(episodios), "velocidad": args.velocidad})
 
+    cola = deque(episodios)
+    prioridad: deque[dict] = deque()
+
+    def procesar_comandos():
+        """Consume líneas nuevas de commands.jsonl."""
+        path = feed.cmd_path
+        try:
+            size = path.stat().st_size
+        except OSError:
+            return
+        if size < feed.cmd_offset:
+            feed.cmd_offset = 0
+        with open(path, "rb") as fh:
+            fh.seek(feed.cmd_offset)
+            crudo = fh.read().decode("utf-8", errors="replace")
+            feed.cmd_offset = fh.tell()
+        for linea in crudo.splitlines():
+            linea = linea.strip()
+            if not linea:
+                continue
+            try:
+                cmd = json.loads(linea)
+            except json.JSONDecodeError:
+                continue
+            t = cmd.get("t")
+            if t == "velocidad" and float(cmd.get("v", 25)) > 0:
+                ctl["velocidad"] = float(cmd["v"])
+                feed.actualizar(velocidad=ctl["velocidad"])
+                feed.evento("comando", {"cmd": "velocidad", "v": ctl["velocidad"]})
+            elif t == "pausa":
+                ctl["pausa"] = bool(cmd.get("v"))
+                feed.actualizar(pausa=ctl["pausa"])
+                feed.evento("comando", {"cmd": "pausa", "v": ctl["pausa"]})
+            elif t == "episodio" and cmd.get("id") in por_id:
+                ep = dict(por_id[cmd["id"]])
+                ep["manual"] = True
+                prioridad.append(ep)
+                feed.evento("comando", {"cmd": "episodio", "id": cmd["id"]})
+            elif t == "escenario" and cmd.get("s"):
+                n = 0
+                for e in episodios:
+                    if e["meta"].get("scenario") == cmd["s"]:
+                        ep = dict(e)
+                        ep["manual"] = True
+                        prioridad.append(ep)
+                        n += 1
+                feed.evento("comando", {"cmd": "escenario", "s": cmd["s"], "n": n})
+            elif t == "todos":
+                for e in episodios:
+                    ep = dict(e)
+                    ep["manual"] = True
+                    prioridad.append(ep)
+                feed.evento("comando", {"cmd": "todos", "n": len(episodios)})
+            elif t == "reiniciar":
+                feed.reiniciar()
+                feed.evento("feed_inicio", {"episodios": len(episodios),
+                                            "velocidad": ctl["velocidad"],
+                                            "reinicio": True})
+
     try:
         while True:
-            for ep in episodios:
-                correr_episodio(ep, cfg, feed, args.velocidad)
+            procesar_comandos()
+            if ctl["pausa"]:
                 time.sleep(0.4)
-            feed.evento("feed_vuelta", {"episodios": len(episodios)})
-            if args.una_vuelta:
-                break
+                continue
+            if prioridad:
+                ep = prioridad.popleft()
+                correr_episodio(ep, cfg, feed, ctl, indexador, procesar_comandos)
+                continue
+            if not cola:
+                feed.evento("feed_vuelta", {"episodios": len(episodios)})
+                cola = deque(episodios)
+                time.sleep(0.5)
+                continue
+            ep = cola.popleft()
+            correr_episodio(ep, cfg, feed, ctl, indexador, procesar_comandos)
+            time.sleep(0.3)
     except KeyboardInterrupt:
         pass
     finally:

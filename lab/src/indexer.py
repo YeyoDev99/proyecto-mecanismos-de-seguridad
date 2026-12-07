@@ -173,11 +173,12 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=9200)
+    ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--db", default="data/alerts.db")
     args = ap.parse_args()
-    httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.store = Store(args.db)  # type: ignore[attr-defined]
-    print(f"índice escuchando en 127.0.0.1:{args.port} db={args.db}", flush=True)
+    print(f"índice escuchando en {args.host}:{args.port} db={args.db}", flush=True)
     httpd.serve_forever()
 
 

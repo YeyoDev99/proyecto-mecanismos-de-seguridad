@@ -5,7 +5,7 @@ services:
       dockerfile: docker/Dockerfile
     image: lab-indexer:1.0
     container_name: lab-indexer
-    command: ["python", "-m", "src.indexer", "--port", "9200", "--db", "/data/alerts.db"]
+    command: ["python", "-m", "src.indexer", "--host", "0.0.0.0", "--port", "9200", "--db", "/data/alerts.db"]
     volumes:
       - indexer-data:/data
     networks: [labnet]
@@ -17,7 +17,7 @@ services:
       dockerfile: docker/Dockerfile
     image: lab-agentes:1.0
     container_name: lab-agentes
-    command: ["python", "-m", "src.live_feed", "--datos", "/app/data", "--feed", "/feed", "--velocidad", "25"]
+    command: ["python", "-m", "src.live_feed", "--datos", "/app/data", "--feed", "/feed", "--velocidad", "25", "--indexer", "http://indexer:9200"]
     volumes:
       - feed:/feed
     depends_on:
@@ -32,6 +32,8 @@ services:
     image: lab-api:1.0
     container_name: lab-api
     command: ["python", "-m", "src.api", "--puerto", "8000", "--lab", "/app", "--feed", "/feed"]
+    environment:
+      INDEXER_URL: http://indexer:9200
     volumes:
       - feed:/feed
     depends_on:
