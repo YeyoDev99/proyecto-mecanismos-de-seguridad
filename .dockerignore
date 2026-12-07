@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/*.pyc
+lab/data/pcap
+lab/data/raw
+lab/data/live.db*
+lab/hydra.restore*
+*.aux
+*.log
+nul
+GUIA_EXPOSICION.pdf
+frontend/node_modules

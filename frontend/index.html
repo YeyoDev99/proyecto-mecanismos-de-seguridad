@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correlación de Alertas IDS/IPS — Laboratorio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 2l8 3.5v5.7c0 4.9-3.4 8.6-8 10.8-4.6-2.2-8-5.9-8-10.8V5.5L12 2z"/>
+        <path d="M8.5 12l2.5 2.5 4.5-5"/>
+      </svg>
+      <div>
+        <div class="brand-title">SOC · Laboratorio de correlación</div>
+        <div class="brand-sub">IDS/IPS · Agentes de IA · Bloqueo adaptativo</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">conectando</span></div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi"><span class="kpi-label">Precisión</span><span class="kpi-value" id="kpiPrecision">—</span><span class="kpi-sub" id="kpiPrecisionSub"></span></div>
+    <div class="kpi"><span class="kpi-label">Tasa de falsos positivos</span><span class="kpi-value danger" id="kpiFpr">—</span><span class="kpi-sub" id="kpiFprSub"></span></div>
+    <div class="kpi"><span class="kpi-label">MTTC medio</span><span class="kpi-value" id="kpiMttc">—</span><span class="kpi-sub">segundos hasta contención</span></div>
+    <div class="kpi"><span class="kpi-label">Episodios</span><span class="kpi-value" id="kpiEpisodios">—</span><span class="kpi-sub" id="kpiEpisodiosSub"></span></div>
+    <div class="kpi"><span class="kpi-label">Alertas procesadas</span><span class="kpi-value" id="kpiAlertas">0</span><span class="kpi-sub">en la corrida actual</span></div>
+    <div class="kpi"><span class="kpi-label">Políticas activas</span><span class="kpi-value warn" id="kpiPoliticas">0</span><span class="kpi-sub">bloqueos vigentes</span></div>
+  </section>
+
+  <main class="grid">
+
+    <section class="panel span-4">
+      <div class="panel-head">
+        <h2>Topología del laboratorio</h2>
+        <span class="panel-tag">3 segmentos · namespaces</span>
+      </div>
+      <div class="topology" id="topology"></div>
+      <div class="legend">
+        <span><i class="sw sw-ext"></i>Externa 10.10.10.0/24</span>
+        <span><i class="sw sw-int"></i>Interna 10.10.20.0/24</span>
+        <span><i class="sw sw-mgt"></i>Gestión 10.10.30.0/24</span>
+      </div>
+    </section>
+
+    <section class="panel span-8">
+      <div class="panel-head">
+        <h2>Monitor en vivo</h2>
+        <span class="panel-tag" id="liveTag">replay acelerado</span>
+      </div>
+      <div class="live-wrap">
+        <div class="feed" id="feed"></div>
+        <aside class="blocklist">
+          <div class="blocklist-head">Bloqueos vigentes</div>
+          <div id="blocklist" class="blocklist-body"><div class="empty">sin bloqueos activos</div></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel span-7">
+      <div class="panel-head">
+        <h2>Comparación de esquemas</h2>
+        <div class="seg-toggle" id="schemeToggle">
+          <button data-scheme="propuesto" class="active">Propuesto</button>
+          <button data-scheme="baseline">Reactivo</button>
+        </div>
+      </div>
+      <div class="compare" id="compare"></div>
+      <div class="chart-wrap">
+        <div class="chart-title">Alertas por escenario</div>
+        <div id="scenarioChart" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="panel span-5">
+      <div class="panel-head">
+        <h2>Episodios</h2>
+        <span class="panel-tag" id="episodeCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="episodeTable">
+          <thead>
+            <tr><th>Episodio</th><th>Escenario</th><th>Alertas</th><th>Políticas</th><th>Resultado</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel span-12">
+      <div class="panel-head">
+        <h2>Detalle de alertas</h2>
+        <span class="panel-tag" id="alertEpTag">selecciona un episodio</span>
+      </div>
+      <div class="table-wrap slim">
+        <table class="table" id="alertTable">
+          <thead>
+            <tr><th>Hora</th><th>Origen</th><th>Destino</th><th>Firma</th><th>Categoría</th><th>Prioridad</th></tr>
+          </thead>
+          <tbody><tr><td colspan="6" class="empty-row">Haz clic en un episodio para ver sus alertas</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span>Snort 3 · nftables · Índice compatible Wazuh · Python</span>
+    <span id="footStats"></span>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

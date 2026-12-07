@@ -1,0 +1,61 @@
+services:
+  indexer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: lab-indexer:1.0
+    container_name: lab-indexer
+    command: ["python", "-m", "src.indexer", "--port", "9200", "--db", "/data/alerts.db"]
+    volumes:
+      - indexer-data:/data
+    networks: [labnet]
+    restart: unless-stopped
+
+  agentes:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: lab-agentes:1.0
+    container_name: lab-agentes
+    command: ["python", "-m", "src.live_feed", "--datos", "/app/data", "--feed", "/feed", "--velocidad", "25"]
+    volumes:
+      - feed:/feed
+    depends_on:
+      - indexer
+    networks: [labnet]
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: lab-api:1.0
+    container_name: lab-api
+    command: ["python", "-m", "src.api", "--puerto", "8000", "--lab", "/app", "--feed", "/feed"]
+    volumes:
+      - feed:/feed
+    depends_on:
+      - agentes
+    networks: [labnet]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    image: lab-frontend:1.0
+    container_name: lab-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks: [labnet]
+    restart: unless-stopped
+
+networks:
+  labnet:
+    driver: bridge
+
+volumes:
+  feed:
+  indexer-data:
