@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de la consola Atalaya</title>
+<link rel="stylesheet" href="guia.css">
+</head>
+<body>
+
+<section class="portada">
+  <div class="franja"></div>
+  <div class="contenido">
+    <p class="marca">Atalaya · Consola del laboratorio</p>
+    <h1>Guía para usar<br>la aplicación<br><em>y defender su código</em></h1>
+    <p class="bajada">Documento de apoyo para la demostración del proyecto de correlación de alertas IDS/IPS con agentes de inteligencia artificial. Explica qué hace cada pantalla, cómo se opera y qué archivo ejecuta cada parte.</p>
+    <div class="datos">
+      <b>Proyecto</b> · Correlación de alertas IDS/IPS mediante agentes de IA para la generación adaptativa de políticas de bloqueo<br>
+      <b>Autor</b> · Yader Ibraldo Quiroga Torres · Código 20222020034<br>
+      <b>Programa</b> · Ingeniería de Sistemas · Universidad Distrital Francisco José de Caldas<br>
+      <b>Acceso local</b> · http://localhost:8080 &nbsp;·&nbsp; <b>Repositorio</b> · github.com/YeyoDev99/proyecto-mecanismos-de-seguridad
+    </div>
+  </div>
+  <div class="captura"><img src="capturas/paneles/00_pantalla_completa.png" alt="Pantalla de perspectiva general de la consola Atalaya"></div>
+  <p class="pie">Captura real de la consola en ejecución. Todas las imágenes de esta guía se tomaron sobre la aplicación dockerizada.</p>
+</section>
+
+<section class="indice">
+  <h1>Qué encontrará en esta guía</h1>
+  <ol>
+    <li><span>01</span>La idea del proyecto<small>Qué problema resuelve y por qué hay dos agentes.</small></li>
+    <li><span>02</span>Arranque y parada<small>Cómo levantar la aplicación con Docker y comprobar que está sana.</small></li>
+    <li><span>03</span>Mapa de la pantalla<small>Barra lateral, barra superior, controles, menú y pantallas menores.</small></li>
+    <li><span>04</span>Perspectiva general<small>La sala de situación y sus seis indicadores.</small></li>
+    <li><span>05</span>Monitor en vivo<small>El registro cronológico del replay y sus filtros.</small></li>
+    <li><span>06</span>Topología<small>Las tres redes y el recorrido de una alerta.</small></li>
+    <li><span>07</span>Episodios<small>Los 60 episodios pareados y el detalle de alertas.</small></li>
+    <li><span>08</span>Índice de alertas<small>Consulta directa sobre el índice compatible con Wazuh.</small></li>
+    <li><span>09</span>Políticas<small>Bloqueos vigentes, expirados y auditoría.</small></li>
+    <li><span>10</span>Resultados<small>Métricas comparadas, matrices de confusión y sensibilidad.</small></li>
+    <li><span>11</span>Evidencias<small>Demostración real, figuras, artefactos y visor ampliado.</small></li>
+    <li><span>12</span>Configuración<small>Parámetros, pesos de riesgo, activos y reglas.</small></li>
+    <li><span>13</span>Recorrido completo de una alerta<small>Del paquete al bloqueo, paso por paso y archivo por archivo.</small></li>
+    <li><span>14</span>Mapa de código<small>Qué hace cada archivo y dónde está cada función.</small></li>
+    <li><span>15</span>Relación con el artículo<small>Qué figura, tabla o sección respalda cada pantalla.</small></li>
+    <li><span>16</span>Guion de demostración<small>Qué decir y qué hacer en cada minuto.</small></li>
+    <li><span>17</span>Preguntas del profesor<small>Respuestas cortas y defendibles.</small></li>
+    <li><span>18</span>Problemas frecuentes<small>Qué revisar si algo no carga o se ve vacío.</small></li>
+    <li><span>19</span>Apéndice de la API<small>Todos los endpoints que consume la consola.</small></li>
+  </ol>
+  <div class="aviso">
+    <b>Cómo leer las fichas.</b> Cada pantalla se presenta con una captura real, una explicación de lo que significa, las acciones que puede ejecutar, la ubicación exacta del código que la produce y la relación con el artículo. Las rutas de archivo son relativas a la raíz del repositorio. Los números de línea corresponden a la versión que se entregó con esta guía.
+  </div>
+
+  <h2>Tres formas de usar esta guía</h2>
+  <table class="tabla">
+    <thead><tr><th style="width:36%">Si usted va a…</th><th>Lea</th><th style="width:16%">Tiempo</th></tr></thead>
+    <tr><td><b>Operar la aplicación</b> por primera vez</td><td>Capítulos 02, 03 y 04; después el guion del capítulo 16.</td><td>20 minutos</td></tr>
+    <tr><td><b>Defender el código</b> ante el jurado</td><td>Capítulos 13 y 14; preguntas 12 a 15 y 25 del capítulo 17.</td><td>25 minutos</td></tr>
+    <tr><td><b>Mostrar resultados y evidencias</b></td><td>Capítulos 10 y 11; cierre con la relación del capítulo 15.</td><td>15 minutos</td></tr>
+  </table>
+  <p class="nota">La guía está pensada para leerse en pantalla y para imprimirse. Las capturas se tomaron sobre la aplicación en ejecución; no son reconstrucciones.</p>
+</section>
+
+<h1 class="capitulo">01 · La idea del proyecto</h1>
+
+<p>Atalaya es la consola web de un laboratorio que demuestra una idea sencilla pero costosa de implementar: <b>una alerta no es un ataque</b>. Un sensor como Snort produce cientos de alertas sueltas; muchas son ruido, escaneos parciales o tráfico legítimo que coincide con una firma. Si el sistema reacciona a cada alerta bloqueando la dirección de origen, contiene ataques, pero también bloquea clientes legítimos. El proyecto inserta dos agentes entre la detección y la respuesta para exigir evidencia antes de bloquear.</p>
+
+<h2>El problema, en una frase</h2>
+<p>El esquema reactivo bloquea la primera alerta. En la campaña de 60 episodios acertó los 40 ataques, pero bloqueó al cliente legítimo en los 60 episodios: precisión 0,400 y tasa de falsos positivos 1,000. El esquema propuesto conserva los 40 aciertos, elimina los 60 falsos positivos y eleva la precisión y el F1 a 1,000. El precio es el tiempo: tarda 3,35 segundos de media en contener, frente a 0,20 segundos del reactivo.</p>
+
+<h2>Los dos agentes</h2>
+<table class="tabla">
+  <thead><tr><th style="width:20%">Agente</th><th style="width:40%">Qué hace</th><th>Dónde está</th></tr></thead>
+  <tr>
+    <td><b>Correlación</b></td>
+    <td>Agrupa alertas por la clave origen–destino–categoría dentro de una ventana de 60 segundos. Solo emite un patrón cuando la misma clave supera el umbral: cinco alertas para reconocimiento y dos para ataques web. Calcula una confianza según el volumen y la dispersión temporal.</td>
+    <td><code>lab/src/correlacion.py</code>, clase <code>AgenteCorrelacion</code> (línea 11). La detección está en <code>detectar()</code>, línea 51.</td>
+  </tr>
+  <tr>
+    <td><b>Decisión</b></td>
+    <td>Convierte el patrón en una decisión: ignorar, observar o bloquear. Calcula un riesgo con tres pesos (severidad, confianza y criticidad del activo), aplica dos umbrales y genera una política con TTL. Si el origen es un activo protegido, no bloquea.</td>
+    <td><code>lab/src/decision.py</code>, clase <code>AgenteDecision</code> (línea 9). Riesgo en <code>calcular_riesgo()</code>, línea 41; decisión en <code>evaluar()</code>, línea 57.</td>
+  </tr>
+</table>
+
+<h2>El lazo completo</h2>
+<ol class="pasos">
+  <li><b>Snort detecta.</b> Una firma coincide y el sensor escribe una alerta en JSON. Snort no bloquea: solo observa.</li>
+  <li><b>El recolector normaliza.</b> La alerta se convierte a un formato común y se envía al índice compatible con Wazuh.</li>
+  <li><b>El conector consulta.</b> Cada cinco segundos pide al índice las alertas de la ventana temporal.</li>
+  <li><b>El correlacionador agrupa.</b> Si una misma clave acumula suficientes alertas, emite un patrón con confianza.</li>
+  <li><b>El decisor gradúa.</b> Calcula el riesgo, decide si bloquea y, si bloquea, calcula un TTL entre 600 y 3.600 segundos.</li>
+  <li><b>nftables aplica.</b> La dirección del atacante entra en un conjunto con expiración. Al vencer el TTL, la regla se retira sola.</li>
+  <li><b>La consola muestra y audita.</b> Cada evento, patrón y política queda en un registro que la interfaz consulta por API.</li>
+</ol>
+
+<div class="aviso">
+  <b>Importante para la demostración.</b> La consola no ataca una red real mientras usted la usa. Reproduce por turnos los 60 episodios que ya fueron capturados y guardados en <code>lab/data/</code>. Eso permite mostrar el lazo completo en minutos y sin depender de que el laboratorio de red esté montado. Los resultados de la campaña real están en <code>lab/results/</code> y se muestran en las vistas de Resultados y Evidencias.
+</div>
+
+<h2>Las cifras que debe saber de memoria</h2>
+<table class="tabla">
+  <thead><tr><th>Métrica</th><th>Propuesto</th><th>Reactivo</th><th>Cómo se lee</th></tr></thead>
+  <tr><td>Precisión</td><td>1,000</td><td>0,400</td><td>De cada bloqueo, cuántos corresponden realmente a un ataque.</td></tr>
+  <tr><td>Tasa de falsos positivos</td><td>0,000</td><td>1,000</td><td>De los episodios benignos, cuántos fueron bloqueados por error.</td></tr>
+  <tr><td>Sensibilidad</td><td>1,000</td><td>1,000</td><td>De los ataques, cuántos fueron contenidos. Ambos esquemas los contienen.</td></tr>
+  <tr><td>F1</td><td>1,000</td><td>0,571</td><td>Equilibrio entre precisión y sensibilidad.</td></tr>
+  <tr><td>MTTC medio</td><td>3,35 s</td><td>0,20 s</td><td>Tiempo medio hasta contener. El reactivo es más rápido porque no delibera.</td></tr>
+  <tr><td>Episodios</td><td>60</td><td>60</td><td>40 ataques y 20 benignos, con las mismas capturas.</td></tr>
+</table>
+
+<h1 class="capitulo salto">02 · Arranque y parada</h1>
+
+<p>La aplicación se ejecuta con Docker Compose. No necesita instalar Python, Snort ni nftables en su equipo: el repositorio trae una imagen con el laboratorio y cuatro servicios que se comunican por una red interna.</p>
+
+<h2>Requisitos</h2>
+<ul>
+  <li>Docker Desktop iniciado, con el motor de Linux funcionando (WSL2 en Windows).</li>
+  <li>El puerto <b>8080</b> libre.</li>
+  <li>El repositorio clonado y una terminal situada en su raíz, la carpeta que contiene <code>docker-compose.yml</code>.</li>
+</ul>
+
+<h2>Levantar la aplicación</h2>
+<pre><span class="c"># desde la raíz del repositorio</span>
+docker compose up --build -d
+
+<span class="c"># comprobar que los cuatro servicios están arriba</span>
+docker compose ps</pre>
+
+<p>El resultado esperado son cuatro contenedores: <code>lab-indexer</code>, <code>lab-agentes</code>, <code>lab-api</code> y <code>lab-frontend</code>. El frontend publica el puerto 8080; los demás solo son visibles dentro de la red de Docker. Abra el navegador en <b>http://localhost:8080</b>.</p>
+
+<p>Al arrancar, el servicio <code>agentes</code> vacía el índice y comienza el replay de los 60 episodios a 25 veces la velocidad simulada. La primera pantalla tarda unos segundos en llenarse; es normal que al principio los contadores estén en cero.</p>
+
+<div class="aviso">
+  <b>Qué hace cada servicio.</b> <code>indexer</code> guarda las alertas en SQLite y expone una API compatible con Wazuh. <code>agentes</code> reproduce los episodios, correlaciona y decide. <code>api</code> lee los archivos del feed y los resultados, y los publica como JSON. <code>frontend</code> sirve la consola y redirige las llamadas <code>/api/</code> al servicio <code>api</code>.
+</div>
+
+<h2>Comprobar la salud</h2>
+<div class="terminal"><span class="p">$</span> curl http://localhost:8080/api/health
+{"ok": true, "state": {"corriendo": true, "episodio_actual": "recon-r1", ...}}
+
+<span class="p">$</span> docker compose logs -f agentes
+<span class="c"># muestra el avance del replay, los patrones y las políticas</span></div>
+
+<p>También puede comprobar el índice directamente:</p>
+<div class="terminal"><span class="p">$</span> curl http://localhost:8080/api/indexer
+{"ok": true, "indexer": {"status": "green", "count": 3562, ...}}</div>
+
+<h2>Detener y volver a empezar</h2>
+<pre><span class="c"># detener sin borrar los volúmenes</span>
+docker compose down
+
+<span class="c"># detener y borrar también el índice y el feed</span>
+docker compose down -v
+
+<span class="c"># reconstruir después de cambiar código del frontend</span>
+docker compose up --build -d frontend
+
+<span class="c"># reiniciar solo el replay</span>
+docker compose restart agentes</pre>
+
+<p>El comando <code>down</code> conserva los volúmenes <code>feed</code> e <code>indexer-data</code>. El comando <code>down -v</code> los elimina, de modo que el siguiente arranque parte de cero. Si cambia <code>frontend/app.js</code>, <code>frontend/index.html</code> o <code>frontend/styles.css</code>, debe reconstruir el servicio <code>frontend</code>; el navegador por sí solo no verá los cambios.</p>
+
+<div class="aviso">
+  <b>Si el puerto 8080 está ocupado.</b> Cambie la publicación en <code>docker-compose.yml</code>, línea 47, de <code>"8080:80"</code> a, por ejemplo, <code>"8090:80"</code>, y abra <code>http://localhost:8090</code>. No cambie el puerto interno 80: nginx lo necesita.
+</div>
+
+<h2>Dónde mirar si algo falla</h2>
+<table class="tabla">
+  <thead><tr><th>Síntoma</th><th>Revisión</th></tr></thead>
+  <tr><td>La página no abre</td><td><code>docker compose ps</code>: el servicio <code>frontend</code> debe estar arriba y publicar 8080.</td></tr>
+  <tr><td>La consola abre pero dice “sin conexión”</td><td><code>docker compose logs api</code> y <code>docker compose logs agentes</code>.</td></tr>
+  <tr><td>El índice aparece vacío</td><td>Espere a que el replay envíe alertas o pulse “Vaciar índice” y espere. El índice se llena durante la corrida.</td></tr>
+  <tr><td>Los cambios del frontend no aparecen</td><td>Reconstruya: <code>docker compose up --build -d frontend</code>. Luego recargue con Ctrl+F5.</td></tr>
+  <tr><td>Todo está en cero</td><td>El feed pudo reiniciarse. Use “Ejecutar escenario” o “Todos los episodios” para volver a encolar.</td></tr>
+</table>
+
+<h1 class="capitulo salto">03 · Mapa de la pantalla</h1>
+
+<p>La consola tiene una barra lateral fija, una barra superior de control y un área central que cambia según la vista. Las nueve vistas están numeradas y siempre visibles en la barra lateral; no hay menús escondidos salvo el de escenarios.</p>
+
+<figure class="hero-fig">
+  <img src="capturas/paneles/00_pantalla_completa.png" alt="Pantalla completa de la consola">
+  <figcaption><b>Captura 3.1.</b> Pantalla completa en la vista 01, Perspectiva general. A la izquierda, la barra lateral con las nueve vistas; arriba, la barra de control; al centro, el contenido de la vista activa.</figcaption>
+</figure>
+
+<div class="ficha">
+  <h3>Qué significa esta pantalla</h3>
+  <p>Es la vista de entrada. Resume el estado del laboratorio y sirve como portada para la demostración. El título “Sala de situación” y la frase “La diferencia entre una alerta y un ataque es el tiempo” enuncian la tesis del proyecto.</p>
+  <p><b>Cómo se usa:</b> haga clic en cualquier vista de la barra lateral para cambiar de pantalla. El botón “Pausar” detiene el replay; el selector de velocidad lo acelera o frena; “Ejecutar escenario” abre el menú para encolar un tipo de tráfico.</p>
+  <p><b>Código:</b> la estructura está en <code>frontend/index.html</code> (barra lateral en líneas 32–68, barra superior en 70–111, vistas desde 116). El enrutamiento por hash está en <code>frontend/app.js</code>, funciones <code>go()</code> línea 180, <code>renderView()</code> 189 y <code>route()</code> 203. Los estilos de la barra y la barra superior están en <code>frontend/styles.css</code>, desde las líneas 113 y 296.</p>
+  <p><b>Artículo:</b> la tesis y la comparación de esquemas se desarrollan en la introducción y en la Sección V-B; las cifras de la portada corresponden a la Tabla VI y a la Fig. 5.</p>
+</div>
+
+<div class="ancha">
+  <h2>Las tres piezas fijas de la interfaz</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/01_barra_lateral.png" alt="Barra lateral de navegación">
+        <figcaption><b>Captura 3.2.</b> Barra lateral. Arriba, la marca Atalaya y el estado del replay (“en vivo” o “en pausa”) con el reloj. En el centro, las nueve vistas numeradas. Abajo, el resumen fijo de la campaña: 60 episodios y 3.562 alertas, con el nombre del autor.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/02_barra_superior.png" alt="Barra superior de control">
+        <figcaption><b>Captura 3.3.</b> Barra superior. Muestra la vista activa (“01 · Perspectiva general”), la hora local, el chip de estado con el episodio en curso, el botón de pausa, el selector de velocidad y el menú de escenarios.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Barra lateral.</b> Es el mapa de la aplicación. Cada número corresponde a una vista y a un capítulo de esta guía. El punto verde indica que el replay está corriendo; si está naranja o gris, está en pausa o detenido. El bloque inferior no es un adorno: recuerda el tamaño de la campaña que se está evaluando.</p>
+    <p><b>Barra superior.</b> El chip de estado es la fuente de verdad del momento: dice “en vivo · ssh_brute-r7”, “en pausa” o “detenido”. El botón cambia entre “Pausar” y “Reanudar”. La velocidad se expresa en múltiplos de tiempo simulado: 25× significa que un segundo real representa 25 segundos de la captura. “Ejecutar escenario” abre el menú de la captura 3.4.</p>
+    <p><b>Código.</b> El estado se pinta en <code>pintarEstado()</code>, <code>frontend/app.js</code> línea 249. El control de pausa y velocidad está en <code>prepararControles()</code>, línea 619, y envía comandos con <code>enviarComando()</code>, línea 610. El backend que los recibe es <code>lab/src/api.py</code>, <code>_control()</code>, línea 419, y el consumidor es <code>lab/src/live_feed.py</code>, <code>procesar_comandos()</code>, línea 397.</p>
+    <p><b>Artículo:</b> el estado del entorno y la reproducibilidad se describen en la Sección IV-H y en la Sección V-C; la barra lateral resume el corpus de la Tabla VII.</p>
+  </div>
+
+  <h2>El menú de escenarios</h2>
+  <table class="duo"><tr>
+    <td style="width:42%">
+      <figure class="figura">
+        <img src="capturas/paneles/03_menu_escenarios.png" alt="Menú de escenarios abierto">
+        <figcaption><b>Captura 3.4.</b> Menú “Ejecutar escenario” abierto. Permite encolar Reconocimiento, Fuerza bruta SSH, Fuerza bruta HTTP, Inyección SQL, Tráfico benigno o Ruido distribuido. Los dos botones inferiores encolan los 60 episodios o reinician el feed.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <div class="ficha" style="margin-top:0">
+        <h3>Qué hace cada opción</h3>
+        <ul>
+          <li><b>Un escenario</b> encola sus diez repeticiones al frente de la cola. El replay las ejecuta antes de continuar con la secuencia normal.</li>
+          <li><b>Todos los episodios</b> encola los 60, también al frente. Útil para una demostración completa desde cero.</li>
+          <li><b>Reiniciar feed</b> borra el registro visible, reinicia contadores y vuelve a empezar la corrida.</li>
+        </ul>
+        <p><b>Cómo se usa:</b> abra el menú, elija un escenario y observe el monitor en vivo. El comando se escribe en <code>commands.jsonl</code>; el agente lo lee en el siguiente ciclo. La interfaz muestra un aviso (“Escenario … en cola”) cuando el comando se envía.</p>
+        <p><b>Código:</b> los botones se generan en <code>prepararControles()</code>, <code>frontend/app.js</code> líneas 638–671. Los comandos válidos se definen en <code>lab/src/api.py</code>, línea 421: <code>velocidad</code>, <code>pausa</code>, <code>episodio</code>, <code>escenario</code>, <code>todos</code> y <code>reiniciar</code>. La cola se atiende en <code>live_feed.py</code>, líneas 397–441.</p>
+        <p><b>Artículo:</b> los seis escenarios y su etiquetado están en la Tabla II; la automatización de la campaña, en la Sección IV-G.</p>
+      </div>
+    </td>
+  </tr></table>
+</div>
+
+<div class="ancha">
+  <h2>Cómo se adapta a pantallas menores</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura alta">
+        <img src="capturas/paneles/99_responsive_980.png" alt="Consola a 980 píxeles de ancho">
+        <figcaption><b>Captura 3.5.</b> Ventana de 980 píxeles. La barra lateral desaparece y la navegación pasa a una fila horizontal bajo la marca. La barra superior conserva el estado, la pausa, la velocidad y el menú de escenarios.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura alta">
+        <img src="capturas/paneles/99_responsive_760.png" alt="Consola a 760 píxeles de ancho">
+        <figcaption><b>Captura 3.6.</b> Ventana de 760 píxeles. Los indicadores se apilan en una columna, las acciones se reorganizan y la tipografía del titular se reduce. El contenido sigue siendo operable sin desplazamiento horizontal.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>La consola está pensada para escritorio, pero no se rompe en pantallas menores. En 980 píxeles el armazón pasa a una sola columna: la barra lateral se vuelve una franja horizontal y el contenido ocupa todo el ancho. En 760 se apilan tarjetas e indicadores, y los controles se reparten en dos filas.</p>
+    <p><b>Cómo se usa:</b> si proyecta desde un portátil, compruebe la resolución: a 980 píxeles se ve la navegación completa; a 760 el contenido sigue siendo legible, pero más alto. Para demostrar, prefiera 1280 píxeles o más.</p>
+    <p><b>Código:</b> los puntos de quiebre están en <code>frontend/styles.css</code>: <code>@media (max-width: 980px)</code> en la línea 2241 y <code>@media (max-width: 760px)</code> en la 2282. El armazón que cambia es <code>.shell</code>, definido en la línea 100; la barra lateral es <code>.rail</code>, línea 113, y la navegación horizontal se activa dentro del primer punto de quiebre.</p>
+    <p><b>Artículo:</b> la portabilidad de la consola y su independencia del entorno de escritorio se relacionan con la Sección IV-B y la reproducibilidad de la Sección IV-H.</p>
+  </div>
+</div>

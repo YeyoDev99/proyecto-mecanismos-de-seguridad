@@ -17,7 +17,7 @@ services:
       dockerfile: docker/Dockerfile
     image: lab-agentes:1.0
     container_name: lab-agentes
-    command: ["python", "-m", "src.live_feed", "--datos", "/app/data", "--feed", "/feed", "--velocidad", "25", "--indexer", "http://indexer:9200"]
+    command: ["python", "-m", "src.live_feed", "--datos", "/app/data", "--feed", "/feed", "--velocidad", "25", "--indexer", "http://indexer:9200", "--reset-index"]
     volumes:
       - feed:/feed
     depends_on:

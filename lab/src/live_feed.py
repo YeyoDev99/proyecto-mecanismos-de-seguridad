@@ -48,6 +48,10 @@ class Feed:
         self.eventos_path = self.dir / "events.jsonl"
         self.state_path = self.dir / "state.json"
         self.cmd_path = self.dir / "commands.jsonl"
+        # Cada arranque es una corrida nueva: no se reutilizan eventos ni
+        # comandos de ejecuciones anteriores del contenedor.
+        self.eventos_path.write_text("", encoding="utf-8")
+        self.cmd_path.write_text("", encoding="utf-8")
         self.cmd_offset = 0
         self.seq = 0
         self.state = {
@@ -114,6 +118,14 @@ class Feed:
 
 
 def cargar_episodios(datos: Path) -> list[dict]:
+    orden_escenario = {
+        "recon": 0,
+        "ssh_brute": 1,
+        "http_brute": 2,
+        "sqli": 3,
+        "benign": 4,
+        "noise": 5,
+    }
     episodios = []
     for meta_path in sorted((datos / "meta").glob("*.json")):
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -128,6 +140,18 @@ def cargar_episodios(datos: Path) -> list[dict]:
             continue
         alertas.sort(key=lambda a: a.timestamp)
         episodios.append({"meta": meta, "alertas": alertas})
+
+    def clave_orden(ep: dict) -> tuple[int, int, str]:
+        meta = ep["meta"]
+        escenario = str(meta.get("scenario") or "")
+        rep = meta.get("rep")
+        try:
+            rep_num = int(rep)
+        except (TypeError, ValueError):
+            rep_num = 10_000
+        return (orden_escenario.get(escenario, 99), rep_num, str(meta.get("id") or ""))
+
+    episodios.sort(key=clave_orden)
     return episodios
 
 
@@ -136,6 +160,23 @@ class Indexador:
 
     def __init__(self, url: str | None):
         self.url = (url or "").rstrip("/") or None
+
+    def reiniciar(self, intentos: int = 20) -> bool:
+        """Vacía el índice para que la corrida vuelva a llenarlo desde cero."""
+        if not self.url:
+            return False
+        for _ in range(intentos):
+            try:
+                req = urllib.request.Request(
+                    f"{self.url}/reset",
+                    data=b"{}",
+                    headers={"Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=2) as resp:
+                    return bool(json.loads(resp.read().decode()).get("ok", True))
+            except Exception:
+                time.sleep(0.5)
+        return False
 
     def enviar(self, alertas: list[Alerta]) -> int:
         if not self.url or not alertas:
@@ -156,6 +197,7 @@ class Indexador:
 def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
                     indexador: Indexador, on_cycle):
     meta, alertas = ep["meta"], ep["alertas"]
+    benignas = set(meta.get("benign_ips") or [])
     feed.evento(
         "episodio_inicio",
         {
@@ -215,6 +257,9 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
             feed.state["alertas_vistas"] += len(nuevas)
             n_idx = indexador.enviar(nuevas)
             feed.state["alertas_indexadas"] += n_idx
+            por_origen: dict[str, int] = {}
+            for a in nuevas:
+                por_origen[a.src_ip] = por_origen.get(a.src_ip, 0) + 1
             feed.evento(
                 "alertas",
                 {
@@ -222,6 +267,8 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
                     "nuevas": len(nuevas),
                     "total": idx,
                     "indexadas": n_idx,
+                    "legitimo": bool(nuevas) and all(a.src_ip in benignas for a in nuevas),
+                    "por_origen": por_origen,
                     "muestra": [a.to_dict() for a in nuevas[:5]],
                 },
                 ahora,
@@ -270,7 +317,12 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
             pausa=ctl["pausa"],
         )
         siguiente += intervalo
-        time.sleep(min(intervalo / ctl["velocidad"], 0.5))
+        espera = intervalo / ctl["velocidad"]
+        limite = time.monotonic() + espera
+        while time.monotonic() < limite:
+            if ctl["pausa"]:
+                break
+            time.sleep(min(0.25, max(0.0, limite - time.monotonic())))
 
     for pol in activas:
         feed.evento(
@@ -279,6 +331,8 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
             alertas[-1].timestamp,
         )
 
+    legitimo_alertas = sum(1 for a in alertas if a.src_ip in benignas)
+    legitimo_bloqueado = any(b in benignas for b in {p["src_ip"] for p in politicas})
     feed.evento(
         "episodio_fin",
         {
@@ -289,6 +343,8 @@ def correr_episodio(ep: dict, cfg: dict, feed: Feed, ctl: dict,
             "politicas": len(politicas),
             "bloqueadas": sorted({p["src_ip"] for p in politicas}),
             "patrones": feed.state["patrones"],
+            "legitimo_alertas": legitimo_alertas,
+            "legitimo_bloqueado": legitimo_bloqueado,
         },
         alertas[-1].timestamp,
     )
@@ -316,6 +372,8 @@ def main(argv=None) -> int:
                     help="segundos simulados por segundo real")
     ap.add_argument("--indexer", default=None,
                     help="URL base del índice compatible con Wazuh (opcional)")
+    ap.add_argument("--reset-index", action="store_true",
+                    help="vacía el índice al arrancar para que la corrida lo llene de nuevo")
     ap.add_argument("--config", default=None)
     args = ap.parse_args(argv)
 
@@ -323,6 +381,8 @@ def main(argv=None) -> int:
     datos = Path(args.datos)
     feed = Feed(Path(args.feed))
     indexador = Indexador(args.indexer)
+    if args.reset_index:
+        indexador.reiniciar()
     ctl = {"velocidad": args.velocidad, "pausa": False}
     feed.actualizar(velocidad=args.velocidad)
 

@@ -1,0 +1,285 @@
+<div class="ancha capitulo">
+  <h1 class="capitulo">10 · Resultados</h1>
+  <p class="entrada">Es la vista 07 y la más importante para la defensa. No muestra el replay: muestra la evaluación de los 60 episodios con los dos esquemas. Cada cifra de esta vista está respaldada por <code>lab/results/episodios.csv</code>, <code>resumen.json</code> y <code>sensibilidad.json</code>.</p>
+
+  <h2>Los tres titulares</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/70_results_cabecera.png" alt="Cabecera de resultados">
+    <figcaption><b>Captura 10.1.</b> Cabecera. “El costo de exigir evidencia”: mismo sensor, mismas capturas, mismos episodios; la única variable es la lógica de decisión. El botón “re-evaluar” vuelve a ejecutar el cálculo sobre los artefactos.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/71_results_destacados.png" alt="Titulares de resultados">
+    <figcaption><b>Captura 10.2.</b> Tres titulares: precisión 1,000 sin falsos positivos; tasa de falsos positivos 0,000 frente a 60 bloqueos benignos del reactivo; MTTC 3,35 s, con 3,15 s adicionales respecto al reactivo.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>Los tres titulares resumen el intercambio central del artículo: se gana precisión y se paga con tiempo. No intente presentar el MTTC más alto como una ventaja; preséntelo como el costo de reunir evidencia. El reactivo es más rápido porque bloquea sin deliberar, y por eso mismo comete 60 falsos positivos.</p>
+    <p><b>Cómo se usa:</b> abra la vista diciendo “estos son los tres números que resumen el trabajo”. Luego explique cada uno con la tabla de comparación. Si el profesor pregunta por qué el FPR del reactivo es 1,000, la respuesta es que bloquea al cliente legítimo en los 60 episodios, incluidos los 20 benignos.</p>
+    <p><b>Código:</b> los titulares se generan en <code>renderResults()</code>, <code>frontend/app.js</code> línea 1282. La evaluación se recalcula con <code>POST /api/evaluate</code> (<code>api.py</code>, línea 433), que ejecuta <code>python -m src.evaluate</code> en un hilo. El cálculo de métricas está en <code>lab/src/evaluate.py</code>, <code>agregar()</code>, línea 28.</p>
+    <p><b>Artículo:</b> Tabla VI y Sección V-B. La frase “el costo de exigir evidencia” es la tesis de la discusión.</p>
+  </div>
+</div>
+
+<div class="ancha lado ancho">
+  <h2>La comparación completa</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/72_results_comparacion.png" alt="Tabla comparativa de métricas">
+    <figcaption><b>Captura 10.3.</b> Tabla “Propuesto frente a reactivo”. Nueve métricas con valor propuesto, valor reactivo, diferencia y una lectura en lenguaje natural. Las diferencias se colorean según si son favorables, desfavorables o neutras.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Precisión</b> = verdaderos positivos / (verdaderos positivos + falsos positivos). <b>Sensibilidad</b> = verdaderos positivos / (verdaderos positivos + falsos negativos). <b>F1</b> combina ambas. <b>FPR</b> = falsos positivos / (falsos positivos + verdaderos negativos). <b>MTTC</b> es el tiempo medio hasta contener. <b>Tasa de resolución</b> es la proporción de episodios de ataque contenidos.</p>
+    <p>El propuesto y el reactivo empatan en sensibilidad y resolución: ambos contienen los 40 ataques. La diferencia está en los falsos positivos: el reactivo bloquea al cliente legítimo en los 60 episodios, el propuesto en ninguno. Por eso la precisión y el F1 pasan de 0,400 y 0,571 a 1,000.</p>
+    <p><b>Cómo se usa:</b> no lea las nueve filas de corrido. Elija tres: precisión, FPR y MTTC. Las demás déjelas para preguntas. La columna “Diferencia” permite señalar que el MTTC es el único costo.</p>
+    <p><b>Código:</b> las filas están definidas en <code>renderResults()</code>, <code>frontend/app.js</code> líneas 1305–1325; los valores salen de <code>resumen.propuesto</code> y <code>resumen.baseline</code>. El cálculo de cada métrica está en <code>evaluate.py</code>, líneas 38–54. La evaluación por episodio está en <code>lab/src/replay.py</code>, <code>evaluar_episodio()</code>, línea 112.</p>
+    <p><b>Artículo:</b> Tabla VI; la definición operativa de cada métrica está en la Sección V-B.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Volumen y tiempo por escenario</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/73_results_alertas.png" alt="Alertas por episodio y escenario">
+        <figcaption><b>Captura 10.4.</b> “Alertas por episodio”. Media del esquema propuesto para cada escenario. El reconocimiento domina el volumen; el tráfico benigno y el ruido tienen barras pequeñas.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/74_results_mttc.png" alt="MTTC por escenario">
+        <figcaption><b>Captura 10.5.</b> “MTTC por escenario”. Tiempo medio de contención del esquema propuesto. La escala es de segundos y permite comparar reconocimiento, SSH, HTTP, SQL y ruido.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>Las barras de alertas explican por qué el reconocimiento es el escenario más ruidoso y por qué el umbral de cinco alertas funciona: el atacante produce muchas alertas de la misma clave; el cliente legítimo produce cuatro. La barra de MTTC muestra que la contención no es instantánea pero está acotada por la ventana de correlación y el intervalo de consulta.</p>
+    <p><b>Cómo se usa:</b> si preguntan “¿por qué el reconocimiento tarda lo que tarda?”, la respuesta está en la combinación de ventana de 60 s, umbral de cinco alertas e intervalo de consulta de 5 s. El tiempo no es latencia de red: es tiempo de reunir evidencia.</p>
+    <p><b>Código:</b> ambas gráficas se generan en <code>renderResults()</code>, <code>frontend/app.js</code> líneas 1337–1380, a partir de <code>por_escenario</code>. Ese objeto se calcula en <code>evaluate.py</code>, <code>agregar_por_escenario()</code>, línea 58. Los datos están en <code>lab/results/resumen.json</code>.</p>
+    <p><b>Artículo:</b> Tabla V y Figs. 5 y 7; la distribución individual del MTTC se discute en la Sección V-B.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Las matrices de confusión</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/75_results_matriz_propuesto.png" alt="Matriz de confusión del esquema propuesto">
+        <figcaption><b>Captura 10.6.</b> Matriz del esquema propuesto. 40 verdaderos positivos, 0 falsos positivos, 0 falsos negativos y 60 verdaderos negativos. La nota recuerda que son 100 decisiones agregadas: 60 episodios por dos esquemas.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/76_results_matriz_reactivo.png" alt="Matriz de confusión del esquema reactivo">
+        <figcaption><b>Captura 10.7.</b> Matriz del esquema reactivo. 40 verdaderos positivos, 60 falsos positivos, 0 falsos negativos y 0 verdaderos negativos: bloquea todo lo que se mueve, incluido el cliente legítimo.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>La matriz de confusión es la forma más honesta de mostrar el resultado. Cada celda cuenta episodios, no alertas. Un verdadero positivo es un episodio de ataque contenido; un falso positivo, un episodio benigno bloqueado; un falso negativo, un ataque no contenido; un verdadero negativo, un episodio benigno no bloqueado. El propuesto no tiene errores; el reactivo tiene 60 falsos positivos.</p>
+    <p><b>Cómo se usa:</b> ponga las dos matrices lado a lado y señale la esquina inferior izquierda del reactivo. Esa celda de 60 es el problema que motiva el proyecto. Después señale la misma celda en el propuesto: 0. No hace falta memorizar más.</p>
+    <p><b>Código:</b> las matrices se pintan en <code>pintarMatriz()</code>, <code>frontend/app.js</code> línea 1383, invocada desde <code>renderResults()</code>, línea 1381. Los valores <code>tp</code>, <code>fp</code>, <code>fn</code> y <code>tn</code> se calculan en <code>evaluate.py</code>, <code>agregar()</code>, líneas 32–37.</p>
+    <p><b>Artículo:</b> Tabla VI y Sección V-B; la interpretación de los falsos positivos está en el párrafo que abre la discusión.</p>
+  </div>
+</div>
+
+<div class="ancha lado ancho">
+  <h2>El análisis de sensibilidad</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/77_results_sensibilidad.png" alt="Tabla de sensibilidad">
+    <figcaption><b>Captura 10.8.</b> Tabla de sensibilidad. Cada fila modifica un solo parámetro sobre el corpus completo y conserva el resto igual a la configuración base. Se comparan precisión, sensibilidad, F1, FPR, MTTC y políticas medias.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>La sensibilidad responde a la objeción “eligieron los parámetros para que diera perfecto”. El procedimiento recalcula la campaña con variantes de un solo parámetro: umbral de reconocimiento en 3, 4 o 7; otros pesos; otros TTL. Si el resultado se mantiene, la conclusión es robusta; si cambia, se sabe qué parámetro es crítico. No es una recalibración: es un examen posterior.</p>
+    <p><b>Cómo se usa:</b> muestre la fila “base” y una variante extrema. Explique que el análisis no se usó para escoger los valores; los valores se congelaron antes de la campaña, como exige el diseño experimental. La tabla está en <code>lab/results/sensibilidad.csv</code> y se genera con <code>lab/scripts/sensibilidad.py</code>.</p>
+    <p><b>Código:</b> la tabla se pinta en <code>renderSensitivity()</code>, <code>frontend/app.js</code> línea 1263; los datos se cargan en <code>loadSensitivity()</code>, línea 1249, desde <code>/api/sensitivity</code> (<code>api.py</code>, <code>sensibilidad()</code>, línea 253). El cálculo está en <code>lab/scripts/sensibilidad.py</code> y el resumen en <code>lab/results/sensibilidad.json</code>.</p>
+    <p><b>Artículo:</b> Tabla VIII y Sección V-D. La nota al pie de la tabla aclara que cada variante modifica un solo parámetro.</p>
+  </div>
+</div>
+
+<div class="ancha capitulo">
+  <h1 class="capitulo">11 · Evidencias</h1>
+  <p class="entrada">Es la vista 08. Reúne las pruebas de que el lazo se cerró en el laboratorio real: la demostración en vivo, las figuras de la campaña, los artefactos descargables y el registro de auditoría. Es la vista que se muestra cuando el profesor pide “pruebas, no solo números”.</p>
+
+  <h2>La demostración en vivo</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/80_evidence_cabecera.png" alt="Cabecera de evidencias">
+    <figcaption><b>Captura 11.1.</b> Cabecera. “Lazo cerrado”: la sección reúne la secuencia HTTP observada, las figuras, los artefactos y la auditoría.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/81_evidence_demo_1.png" alt="Secuencia HTTP de la demostración">
+    <figcaption><b>Captura 11.2.</b> “Conectividad del atacante hacia el servicio”. Tres pasos: antes del bloqueo, HTTP 200; con la política activa, HTTP 000 porque nftables descarta; tras expirar el TTL, HTTP 200 otra vez.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>Esta no es una simulación del replay: es el registro de una demostración real ejecutada en el laboratorio. El 200 inicial prueba que el servicio era alcanzable; el 000 prueba que el bloqueo cortó la conectividad; el 200 final prueba que la reversión automática funcionó. Los tres estados juntos demuestran el ciclo completo, no solo la detección.</p>
+    <p><b>Cómo se usa:</b> léala como una historia de tres actos. “Antes el atacante llegaba; con la política activa dejó de llegar; al vencer el TTL volvió a llegar”. Ese último paso es el que distingue una política temporal de un bloqueo permanente y el que permite defender la reversibilidad.</p>
+    <p><b>Código:</b> la secuencia se pinta en <code>pintarDemo()</code>, <code>frontend/app.js</code> línea 1461; los datos vienen de <code>/api/live-demo</code> (<code>api.py</code>, <code>live_demo()</code>, línea 256), que lee <code>lab/results/live_demo.json</code>. La carga está en <code>loadDemo()</code>, línea 1446.</p>
+    <p><b>Artículo:</b> Sección V-E (demostración en vivo), Figs. 10 y 11. La Fig. 11 muestra el conjunto de nftables y la respuesta 000/200.</p>
+  </div>
+</div>
+
+<div class="ancha lado ancho">
+  <h2>La línea de tiempo de la demostración</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/81_evidence_demo_2.png" alt="Línea de tiempo de la demostración">
+    <figcaption><b>Captura 11.3.</b> Línea de tiempo. Cada evento de la demostración con hora, título y detalle: sensores listos, conectividad inicial, ataque iniciado, alertas nuevas, patrón, política aplicada, verificación del bloqueo, espera de expiración y TTL vencido.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>La línea de tiempo permite defender la secuencia exacta: primero se comprueba el entorno, luego se lanza el ataque, después se correlacionan las alertas, se aplica la política, se verifica el bloqueo y se espera la expiración. Cada paso tiene una hora y un detalle, de modo que no es una narración reconstruida: es un registro.</p>
+    <p><b>Cómo se usa:</b> si el profesor duda de que el bloqueo haya ocurrido, baje hasta “Política aplicada” y “Verificación del bloqueo”. Si duda de la reversión, baje hasta “TTL vencido”. La línea conecta la teoría con la operación.</p>
+    <p><b>Código:</b> el render está en <code>pintarDemo()</code>, <code>frontend/app.js</code> líneas 1485–1506. Los títulos y detalles por tipo de evento están en el objeto <code>titulos</code>, líneas 1485–1495. La fuente es <code>lab/results/live_demo.json</code>.</p>
+    <p><b>Artículo:</b> Fig. 10 (línea de tiempo de la demostración) y Sección V-E.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Las figuras de la campaña</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/82_evidence_galeria_1.png" alt="Galería de figuras, primera parte">
+    <figcaption><b>Captura 11.4.</b> Galería de figuras, primeras dos filas. Cada tarjeta muestra una figura de la campaña con su número y título. Al hacer clic se abre el visor ampliado.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/82_evidence_galeria_2.png" alt="Galería de figuras, segunda parte">
+    <figcaption><b>Captura 11.5.</b> Galería, filas restantes. MTTC por escenario, capturas del entorno y del bloqueo, consulta al índice y evaluación de la campaña.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>La galería es la colección de evidencia gráfica que también aparece en el artículo. No es decorativa: cada figura corresponde a un resultado verificable. “Arquitectura del prototipo” y “Claves de correlación” explican el mecanismo; “Métricas comparadas” y “MTTC” muestran el resultado; las capturas prueban el entorno y el bloqueo.</p>
+    <p><b>Cómo se usa:</b> haga clic en una figura para ampliarla y luego cierre con la X o la tecla Escape. Para la exposición, elija “Métricas comparadas” y “Bloqueo en nftables”. La primera respalda la Tabla VI; la segunda, la Fig. 11.</p>
+    <p><b>Código:</b> la galería se genera en <code>renderGaleria()</code>, <code>frontend/app.js</code> línea 1509, a partir del arreglo <code>FIGURAS</code>, línea 1432. Las imágenes están en <code>frontend/assets/evidence/</code>. El visor se implementa en <code>abrirLightbox()</code> y <code>cerrarLightbox()</code>, líneas 1567 y 1578.</p>
+    <p><b>Artículo:</b> Figs. 1 a 9 y capturas de las Figs. 8, 9 y 11, según el título de cada tarjeta.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Artefactos y auditoría</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/83_evidence_artefactos.png" alt="Artefactos descargables">
+        <figcaption><b>Captura 11.6.</b> “Resultados descargables”. Tabla de artefactos con tipo, tamaño y enlace. Permite abrir o descargar los CSV, JSON y figuras que respaldan la campaña.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/84_evidence_auditoria.png" alt="Auditoría de políticas">
+        <figcaption><b>Captura 11.7.</b> “Últimas políticas registradas”. Las diez políticas más recientes del archivo de auditoría, con identificador, origen, destino, categoría, riesgo, TTL y hora.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Artefactos.</b> Son los archivos reales de la campaña: <code>episodios.csv</code>, <code>resumen.json</code>, <code>sensibilidad.csv</code>, <code>live_policies.jsonl</code>, las figuras y las capturas. El enlace pasa por <code>/api/artifact?name=...</code>, que valida el nombre y sirve el archivo con su tipo. Es la forma de demostrar que las cifras no están escritas a mano en el HTML.</p>
+    <p><b>Auditoría.</b> Es el histórico de políticas aplicadas en la campaña real. Cada línea de <code>live_policies.jsonl</code> contiene la política, las alertas que la motivaron, el riesgo, el TTL, el estado y la hora de registro. La consola muestra las diez últimas.</p>
+    <p><b>Código:</b> los artefactos se listan en <code>pintarArtefactos()</code>, <code>frontend/app.js</code> línea 1533, desde <code>/api/artifacts</code> (<code>api.py</code>, <code>artefactos()</code>, línea 259). La descarga la resuelve <code>artefacto()</code>, línea 284, y la ruta <code>/api/artifact</code>, línea 383. La auditoría se pinta en <code>pintarAuditoria()</code>, línea 1217.</p>
+    <p><b>Artículo:</b> Sección IV-E y Sección V-E; el archivo de políticas respalda la trazabilidad descrita en la Fig. 11.</p>
+  </div>
+</div>
+
+<div class="ancha lado cuadrado">
+  <h2>El visor ampliado</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/85_evidence_lightbox.png" alt="Visor ampliado de una figura">
+    <figcaption><b>Captura 11.8.</b> Visor ampliado. Se abre al hacer clic en una figura de la galería; muestra la imagen a tamaño completo, su título y un botón de cierre. Se cierra con la X o con Escape.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>El visor existe porque las figuras del artículo son densas y en la cuadrícula se ven pequeñas. Al ampliarlas, puede leer ejes, leyendas y valores. Es una interacción sencilla pero útil en la exposición: permite detenerse en la Fig. 5 o en la captura de nftables sin cambiar de pestaña.</p>
+    <p><b>Cómo se usa:</b> clic en la figura, lectura, Escape para cerrar. Si el profesor pide ver el detalle, amplíe y señale el elemento concreto.</p>
+    <p><b>Código:</b> el HTML del visor está en <code>frontend/index.html</code>, líneas 838–843; la lógica en <code>abrirLightbox()</code>, <code>frontend/app.js</code> línea 1567, y <code>prepararLightbox()</code>, línea 1586. Los estilos están en <code>frontend/styles.css</code>, desde la línea 1982.</p>
+    <p><b>Artículo:</b> cualquier figura del artículo puede discutirse aquí; el visor no cambia el contenido, solo la escala.</p>
+  </div>
+</div>
+
+<div class="ancha capitulo">
+  <h1 class="capitulo">12 · Configuración</h1>
+  <p class="entrada">Es la vista 09. Muestra los parámetros congelados antes de la campaña y los datos derivados: pesos de riesgo, activos críticos, direcciones protegidas, umbrales por categoría, reglas locales y piezas del prototipo. Es la vista que responde “¿con qué valores se obtuvo el resultado?”.</p>
+
+  <h2>Los parámetros congelados</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/90_config_cabecera.png" alt="Cabecera de configuración">
+    <figcaption><b>Captura 12.1.</b> Cabecera. “Parámetros del prototipo”: la configuración que se fijó antes de la campaña y que no se ajustó con las alertas de evaluación.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/91_config_parametros.png" alt="Parámetros del prototipo">
+    <figcaption><b>Captura 12.2.</b> Tarjetas de parámetros: ventana de correlación, umbral de alertas, alertas de referencia, umbral de decisión, umbral de observación, TTL base y TTL máximo, entre otros. Cada tarjeta incluye unidad y una nota de efecto.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>Cada parámetro tiene una consecuencia directa. La ventana de 60 s define el contexto temporal; el umbral de 5 define cuánta evidencia se exige; la referencia de 10 normaliza la confianza; los umbrales 0,4 y 0,6 separan ignorar, observar y bloquear; el TTL base y el máximo acotan la duración del bloqueo. Si se cambia uno, cambia el resultado.</p>
+    <p><b>Cómo se usa:</b> no lea las tarjetas una por una. Explique las tres que sostienen la tesis: ventana, umbral y umbral de decisión. Luego diga que están en <code>lab/config/agents.yaml</code> y que se congelaron antes de la campaña, como exige la Tabla IV.</p>
+    <p><b>Código:</b> la configuración vive en <code>lab/config/agents.yaml</code>; se carga con <code>lab/src/config.py</code>, <code>cargar_config()</code>, línea 11; la API la expone en <code>api.py</code>, <code>config()</code>, línea 112. La vista se pinta en <code>pintarConfig()</code>, <code>frontend/app.js</code> línea 1627, y se carga en <code>loadConfig()</code>, línea 1610.</p>
+    <p><b>Artículo:</b> Tabla IV (parámetros congelados) y Sección IV-D. La justificación de cada valor está en la Sección III-D (modelado).</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Pesos de riesgo y activos críticos</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/92_config_riesgo.png" alt="Pesos del cálculo de riesgo">
+        <figcaption><b>Captura 12.3.</b> Pesos del riesgo: severidad 0,30, confianza 0,40 y activo 0,30. La barra muestra la proporción; el número, el valor normalizado.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/93_config_activos.png" alt="Activos críticos y protegidos">
+        <figcaption><b>Captura 12.4.</b> Activos críticos con su criticidad y rol, y lista de direcciones protegidas que nunca se bloquean.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>El riesgo es una combinación lineal: <code>riesgo = 0,30 · severidad + 0,40 · confianza + 0,30 · criticidad</code>. La confianza pesa más porque es la evidencia temporal; la criticidad evita tratar igual un servidor interno que un host de gestión. Las direcciones protegidas son una válvula de seguridad: si el origen o el destino están en la lista, el agente no bloquea aunque el riesgo sea alto.</p>
+    <p><b>Cómo se usa:</b> si preguntan “¿por qué no bloquean al gateway?”, la respuesta está en la lista de protegidas. Si preguntan “¿por qué el riesgo de reconocimiento ronda 0,78?”, la respuesta está en la combinación de severidad 0,5, confianza alta y criticidad 0,8 del servidor.</p>
+    <p><b>Código:</b> los pesos y la criticidad están en <code>lab/config/agents.yaml</code>; el cálculo en <code>lab/src/decision.py</code>, <code>calcular_riesgo()</code>, línea 41, y <code>_activo()</code>, línea 38. La vista se pinta en <code>pintarConfig()</code>, <code>frontend/app.js</code> líneas 1645–1680.</p>
+    <p><b>Artículo:</b> Tabla IV y Sección IV-D; la fórmula y la justificación de los pesos están en el texto del modelado.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Umbrales por categoría y reglas locales</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/94_config_categorias.png" alt="Umbrales por categoría">
+        <figcaption><b>Captura 12.5.</b> Umbrales por categoría: <code>attempted-recon</code> exige 5 alertas; <code>web-application-attack</code>, 2. La diferencia refleja el riesgo de la firma.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/95_config_reglas.png" alt="Reglas locales de Snort">
+        <figcaption><b>Captura 12.6.</b> Reglas locales: SID, mensaje, clasificación y prioridad. Son las cinco firmas que producen el corpus de la campaña.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>El umbral por categoría es la parte más fina del diseño: no todas las firmas merecen la misma evidencia. Un intento de inyección SQL es más grave que un barrido TCP, así que se bloquea con dos alertas; el reconocimiento exige cinco para no castigar un escaneo casual. Las reglas locales son las que generan las 3.562 alertas del corpus; la prioridad 1 corresponde a SQL, la 2 a la sonda de administración y la 3 a reconocimiento y conexiones.</p>
+    <p><b>Cómo se usa:</b> relacione cada fila con la Tabla VII. La regla 1000001 es el 77,1 % del corpus; la 1000004, solo el 1,4 %, pero es la más grave. Esa asimetría explica por qué el umbral por categoría importa.</p>
+    <p><b>Código:</b> los umbrales están en <code>agents.yaml</code>, clave <code>umbral_por_categoria</code>; se aplican en <code>correlacion.py</code>, <code>detectar()</code>, línea 61. Las reglas se leen de <code>lab/config/snort_lab.lua</code> con <code>api.py</code>, <code>reglas()</code>, línea 217, y se pintan en <code>pintarTablaReglas()</code>, <code>app.js</code> línea 1694.</p>
+    <p><b>Artículo:</b> Tabla VII y Tabla II; la lógica del umbral por categoría está en la Sección IV-D.</p>
+  </div>
+</div>
+
+<div class="ancha lado ancho">
+  <h2>Las piezas del prototipo</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/96_config_piezas.png" alt="Piezas del prototipo">
+    <figcaption><b>Captura 12.7.</b> “Piezas del prototipo”. Snort 3.13, índice compatible con Wazuh, agentes deterministas en Python, nftables y Docker Compose. Cada pieza tiene una función y un límite.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>Esta sección cierra la explicación técnica: no hay un modelo de lenguaje ni una caja negra. Hay un sensor de firmas, un índice, dos agentes deterministas y un motor de firewall. Esa elección es deliberada: permite reproducir, explicar y auditar cada decisión. Si el profesor pregunta “¿dónde está la IA?”, la respuesta es “en los agentes de correlación y decisión; son deterministas, no generativos, y por eso son defendibles”.</p>
+    <p><b>Cómo se usa:</b> lea las piezas en orden y termine con Docker Compose: un solo comando reproduce la vista. Es el puente entre el artículo y la demostración.</p>
+    <p><b>Código:</b> la sección es HTML estático en <code>frontend/index.html</code>, alrededor de las líneas 816–830; los estilos <code>.stack-grid</code> están en <code>frontend/styles.css</code>. La composición real del entorno está en <code>docker-compose.yml</code> y en <code>lab/docs/INSTALACION.md</code>.</p>
+    <p><b>Artículo:</b> Sección IV-B (entorno de laboratorio), Tabla III y Fig. 8.</p>
+  </div>
+</div>

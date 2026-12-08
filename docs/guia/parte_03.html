@@ -1,0 +1,135 @@
+<div class="ancha capitulo">
+  <h1 class="capitulo">07 · Episodios</h1>
+  <p class="entrada">Es la vista 04. Convierte la campaña en una tabla navegable: 60 episodios, 40 de ataque y 20 benignos, cada uno con sus alertas, políticas, MTTC y resultado. Es la vista que se usa cuando el profesor quiere ver un caso concreto detrás de una métrica.</p>
+
+  <h2>La tabla de la campaña</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/40_episodes_cabecera.png" alt="Cabecera de episodios">
+    <figcaption><b>Captura 7.1.</b> Cabecera. Recuerda el diseño experimental: diez repeticiones por escenario sobre las mismas capturas; 40 ataques, 20 benignos y 3.562 alertas.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/41_episodes_tabla.png" alt="Tabla de episodios">
+    <figcaption><b>Captura 7.2.</b> Tabla de episodios en el esquema Propuesto. Los controles superiores permiten cambiar a Reactivo, filtrar por escenario o buscar por episodio o dirección. Cada fila muestra episodio, escenario, etiqueta, alertas, políticas, MTTC, resultado y un botón “ejecutar”.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p><b>Propuesto / Reactivo.</b> No son dos campañas distintas: son dos lecturas de los mismos episodios. El botón cambia el esquema y vuelve a pintar la tabla. Reactivo muestra muchos más bloqueos y falsos positivos; propuesto muestra MTTC y políticas más moderadas. Comparar los dos es la forma más directa de explicar el resultado.</p>
+    <p><b>Filtros.</b> El selector de escenario y el campo de búsqueda se combinan. La búsqueda mira episodio, nombre del escenario, etiqueta y direcciones bloqueadas. El contador “x de 60 episodios” confirma cuántos quedan visibles.</p>
+    <p><b>Etiqueta y resultado.</b> “attack” identifica un episodio de ataque; “benign” uno de tráfico legítimo. En ataques, el resultado es “contenido” o “sin contener”; en benignos, “correcto” o “falso positivo”. Un falso positivo es un episodio benigno en el que alguna dirección legítima fue bloqueada.</p>
+    <p><b>Botón “ejecutar”.</b> Encola ese episodio concreto en el replay. Es útil para una demostración dirigida: en lugar de esperar a que la secuencia llegue al caso, se ejecuta en el siguiente turno. El comando es <code>{t:"episodio", id:"..."}</code>.</p>
+    <p><b>Código:</b> la tabla se genera en <code>renderEpisodes()</code>, <code>frontend/app.js</code> línea 889; el filtrado y el orden están en <code>filasEpisodios()</code>, línea 866; los controles se preparan en <code>prepararEpisodios()</code>, línea 796. Los datos vienen de <code>/api/metrics</code> (<code>api.py</code>, línea 66), que lee <code>lab/results/resumen.json</code> y <code>episodios.csv</code>.</p>
+    <p><b>Artículo:</b> Tabla V (comportamiento por escenario) y Tabla II (escenarios y etiquetado). La definición de falso positivo está en la Sección V-B.</p>
+  </div>
+</div>
+
+<div class="ancha lado ancho">
+  <h2>El detalle de un episodio</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/42_episodes_detalle.png" alt="Detalle de un episodio">
+    <figcaption><b>Captura 7.3.</b> Detalle al hacer clic en una fila. Arriba, seis cifras del episodio: alertas, políticas, MTTC, IPs bloqueadas, estado del cliente legítimo y resultado. Abajo, la tabla de alertas crudas con hora, origen, destino, firma, categoría y prioridad. El botón “Ejecutar este episodio” lo encola en el replay.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>Esta es la vista de auditoría fina. Si una métrica parece increíble, aquí puede ver las alertas que la produjeron. La columna “Cliente legítimo” es especialmente importante: indica si la IP benigna del episodio fue bloqueada. En el esquema reactivo aparece “BLOQUEADO” en la mayoría de los casos; en el propuesto, “sin bloqueo”.</p>
+    <p><b>Cómo se usa:</b> haga clic en una fila de ataque, lea las seis cifras y luego baje a las alertas. Para una demostración, elija un episodio de SSH o SQL y muestre que la firma es la misma que ve Snort; la diferencia no está en la detección, sino en la decisión. El botón “Ejecutar este episodio” permite reproducirlo en el monitor.</p>
+    <p><b>Código:</b> el clic y la carga se implementan en <code>cargarDetalle()</code>, <code>frontend/app.js</code> línea 932. Las alertas se piden a <code>/api/alerts?episode=...</code>, resuelto en <code>api.py</code>, <code>alertas_episodio()</code>, línea 71, que lee <code>lab/data/alerts/&lt;episodio&gt;.jsonl</code>.</p>
+    <p><b>Artículo:</b> Sección IV-C (detección y centralización) y Tabla II. La evidencia cruda respalda la Tabla V.</p>
+  </div>
+</div>
+
+<div class="ancha capitulo">
+  <h1 class="capitulo">08 · Índice de alertas</h1>
+  <p class="entrada">Es la vista 05. Permite consultar directamente el índice que alimenta el conector, sin pasar por los agentes. Sirve para dos cosas: demostrar que el índice reproduce el contrato mínimo de Wazuh Indexer y explicar qué ve el sistema antes de correlacionar.</p>
+
+  <h2>El formulario de consulta</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/50_index_cabecera.png" alt="Cabecera del índice">
+    <figcaption><b>Captura 8.1.</b> Cabecera. El indicador de salud consulta <code>/api/indexer</code>; si el índice responde, muestra el número de documentos y la hora de la última consulta.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/51_index_busqueda.png" alt="Formulario de búsqueda del índice">
+    <figcaption><b>Captura 8.2.</b> Formulario. Cuatro campos —origen, SID, categoría y texto libre— y un botón “Consultar”. Los campos vacíos no filtran; se pueden combinar. El texto libre busca en todo el documento JSON.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>El índice es una base SQLite con una API HTTP que imita las rutas de Wazuh: <code>POST /wazuh-alerts/_doc</code> para ingesta, <code>GET /wazuh-alerts/_search</code> para consulta y <code>GET /health</code> para estado. No es Wazuh real; es un sustituto mínimo que permite reproducir el flujo sin instalar el stack completo. La consola habla con él a través de la API del laboratorio.</p>
+    <p><b>Cómo se usa:</b> escriba un SID conocido, por ejemplo <code>1000002</code> para SSH, y pulse Consultar. Para una búsqueda por origen, use <code>10.10.10.20</code>. Para una categoría, <code>attempted-recon</code> o <code>web-application-attack</code>. Para texto libre, <code>SSH</code>, <code>UNION</code> o <code>admin</code>.</p>
+    <p><b>Código:</b> el formulario está en <code>frontend/index.html</code>, líneas 515–545; la consulta se arma y ejecuta en <code>buscarIndice()</code>, <code>frontend/app.js</code> línea 1045; los campos se preparan en <code>prepararIndice()</code>, línea 1085. El endpoint es <code>/api/indexer/search</code> (<code>api.py</code>, línea 381), que delega en <code>indexer_buscar()</code>, línea 184, y este consulta el índice con <code>urllib</code>.</p>
+    <p><b>Artículo:</b> Sección V-C (verificación del entorno y del índice) y Fig. 9 (respuesta real de una consulta por rango temporal).</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Resultados, reglas y estado</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/52_index_resultados.png" alt="Resultados de la consulta al índice">
+    <figcaption><b>Captura 8.3.</b> Resultados. Columnas: timestamp, origen, destino, SID, mensaje, categoría y prioridad. La cabecera de la tabla resume cuántas coincidencias se devolvieron y la hora de la consulta.</figcaption>
+  </figure>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/53_index_reglas.png" alt="Reglas locales del índice">
+        <figcaption><b>Captura 8.4.</b> “Reglas locales”. Chips por SID y firma; al hacer clic, filtran la tabla por ese SID.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/54_index_estado.png" alt="Estado del índice">
+        <figcaption><b>Captura 8.5.</b> “Estado del índice”. Documentos, estado y última consulta; el botón “Vaciar índice” reinicia la copia en línea sin tocar los resultados de la campaña.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Resultados.</b> Cada fila es un documento normalizado, no una alerta cruda de Snort: el recolector ya unificó nombres y tipos. Por eso las columnas coinciden con las del índice y con las que usa el conector. El orden es descendente por tiempo; la tabla muestra las coincidencias más recientes.</p>
+    <p><b>Reglas locales.</b> Son las cinco firmas del laboratorio: TCP SYN probe (1000001), SSH connection attempt (1000002), HTTP connection attempt (1000003), SQL injection attempt (1000004) y admin probe (1000005). Al hacer clic en un chip se consulta ese SID. Es la forma más rápida de mostrar la composición del corpus de la Tabla VII.</p>
+    <p><b>Vaciar índice.</b> Borra la base SQLite del índice, no los archivos de resultados ni las capturas. El replay vuelve a llenarla con las alertas que procese. Útil si quiere demostrar la ingesta desde cero; no cambia las métricas de la campaña.</p>
+    <p><b>Código:</b> la tabla y los chips se pintan en <code>buscarIndice()</code> y <code>loadRules()</code>, <code>frontend/app.js</code> líneas 1045 y 992. El estado se consulta en <code>refreshIndexer()</code>, línea 1018. El vaciado se envía a <code>POST /api/indexer/reset</code> (<code>api.py</code>, línea 415), que llama a <code>indexer_reset()</code>, línea 174. El índice está en <code>lab/src/indexer.py</code>: clase <code>Store</code> línea 42, <code>add()</code> 49, <code>search()</code> 83, <code>reset()</code> 97, y el servidor HTTP en <code>Handler</code>, línea 103.</p>
+    <p><b>Artículo:</b> Tabla VII (composición por regla) y Fig. 9; la justificación del contrato Wazuh está en la Sección IV-C y la verificación en la Sección V-C.</p>
+  </div>
+</div>
+
+<div class="ancha capitulo">
+  <h1 class="capitulo">09 · Políticas</h1>
+  <p class="entrada">Es la vista 06. Muestra la trazabilidad de la respuesta: qué se bloqueó, por qué, con qué riesgo, durante cuánto tiempo y en qué episodio. Es la vista que convierte una decisión en algo auditable.</p>
+
+  <h2>Resumen y bloqueos vigentes</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/60_policies_cabecera.png" alt="Cabecera de políticas">
+    <figcaption><b>Captura 9.1.</b> Cabecera. El botón “actualizar” vuelve a leer <code>/api/policies</code>. El texto recuerda que toda política nace de un patrón, se aplica con un TTL y queda auditada.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/61_policies_resumen.png" alt="Resumen de políticas">
+    <figcaption><b>Captura 9.2.</b> Resumen. Cuatro contadores: bloqueos vigentes, aplicadas en el feed, expiradas en el feed y registros de auditoría.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/62_policies_activas.png" alt="Tarjetas de bloqueos activos">
+    <figcaption><b>Captura 9.3.</b> Bloqueos vigentes. Cada tarjeta muestra la IP de origen, el identificador de la política, el destino, el TTL restante, el riesgo, la categoría, el episodio y la hora estimada de expiración.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Vigentes</b> son las políticas que el replay considera activas en este instante. <b>Aplicadas</b> son todas las que se aplicaron durante la corrida; <b>expiradas</b>, las que ya vencieron. <b>Auditoría</b> es el archivo histórico de la campaña real, no del replay: se lee de <code>lab/results/live_policies.jsonl</code>.</p>
+    <p><b>Cómo se usa:</b> pause el replay cuando haya una tarjeta activa y léala en voz alta: “10.10.10.20 bloqueada hacia 10.10.20.10, riesgo 0,79, categoría attempted-recon, TTL 2026 segundos, episodio recon-r3”. Después explique que el TTL no es fijo: depende del riesgo y de las reincidencias. Al vencer, la política pasa a expiradas y la tarjeta desaparece.</p>
+    <p><b>Código:</b> las tarjetas se pintan en <code>pintarPoliticasActivas()</code>, <code>frontend/app.js</code> línea 1169; el resumen y la tabla en <code>pintarPoliticas()</code>, línea 1147. Los datos vienen de <code>/api/policies</code> (<code>api.py</code>, <code>politicas()</code>, línea 148), que combina los eventos del feed con <code>live_policies.jsonl</code>. La carga se hace en <code>loadPolicies()</code>, línea 1133.</p>
+    <p><b>Artículo:</b> Sección IV-E (aplicación de políticas y trazabilidad) y Fig. 11 (bloqueo activo y reversión). El TTL se deriva de la Tabla IV.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>La tabla de políticas y los filtros</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/63_policies_tabla.png" alt="Tabla de políticas">
+    <figcaption><b>Captura 9.4.</b> Tabla de políticas. Filtros Todas, Aplicadas, Expiradas y Auditoría. Columnas: política, origen, destino, categoría, riesgo, TTL, episodio, estado y hora.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/64_policies_auditoria.png" alt="Filtro de políticas aplicadas">
+    <figcaption><b>Captura 9.5.</b> Filtro “Aplicadas”. La tabla se reduce a las políticas efectivamente aplicadas en el feed; el contador de la derecha indica cuántos registros se están mostrando.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>La tabla es el registro completo. El identificador de política se repite entre episodios porque el agente reinicia su secuencia en cada uno; por eso la interfaz deduplica usando política, origen, episodio y hora. Si ve dos filas con el mismo <code>pol-0001</code>, no es un error: son episodios distintos.</p>
+    <p><b>Cómo se usa:</b> use “Aplicadas” para mostrar la respuesta efectiva; “Expiradas” para explicar la reversión; “Auditoría” para enseñar el archivo histórico. La columna “Estado” distingue aplicada, expirada y registros de auditoría. La hora es la del evento, no la del navegador.</p>
+    <p><b>Código:</b> la tabla se pinta en <code>pintarTablaPoliticas()</code>, <code>frontend/app.js</code> línea 1186; la normalización y deduplicación en <code>normalizarPoliticas()</code>, línea 1110; los filtros en <code>prepararPoliticas()</code>, línea 1230. El archivo histórico se lee en <code>api.py</code>, línea 157.</p>
+    <p><b>Artículo:</b> Tabla VI (políticas medias y bloqueos por episodio) y Sección IV-E. La auditoría respalda la reproducibilidad de la Sección IV-H.</p>
+  </div>
+</div>

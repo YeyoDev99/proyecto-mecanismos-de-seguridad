@@ -1,0 +1,189 @@
+<div class="ancha capitulo">
+  <h1 class="capitulo">04 · Perspectiva general</h1>
+  <p class="entrada">Es la vista 01 y la que se abre por defecto. Responde a cuatro preguntas en una sola pantalla: qué se está ejecutando, cómo va la corrida, qué tan bueno es el esquema propuesto frente al reactivo y qué está ocurriendo en este instante. Es la vista que debe usar para abrir la demostración.</p>
+
+  <h2>La tesis y los indicadores</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/10_overview_hero.png" alt="Encabezado de la perspectiva general">
+    <figcaption><b>Captura 4.1.</b> Encabezado. A la izquierda, la tesis del proyecto y las cuatro tecnologías que la sostienen. A la derecha, la tarjeta “Corrida actual”: episodio en curso, escenario, etiqueta, repetición, alertas vistas, patrones, políticas y una barra de progreso.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/11_overview_kpis.png" alt="Indicadores de la perspectiva general">
+    <figcaption><b>Captura 4.2.</b> Franja de indicadores. Precisión 1,000; tasa de falsos positivos 0,000; MTTC medio 3,35 s; episodios 60; alertas vistas de la corrida; bloqueos vigentes. Debajo de cada métrica aparece el valor del esquema reactivo para comparar.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>La tarjeta de corrida actual se actualiza cada segundo. La barra avanza a medida que el replay entrega alertas del episodio; si se queda quieta, el replay está en pausa o el episodio terminó. “Patrones” cuenta los patrones correlacionados emitidos; “políticas” cuenta las políticas generadas, que no siempre son iguales a los bloqueos vigentes porque los TTL expiran.</p>
+    <p>Los seis indicadores no salen del replay: salen de <code>lab/results/resumen.json</code>, el resultado congelado de la campaña. Por eso “Episodios” dice 60 aunque el replay vaya por el episodio 12. La distinción es importante: el replay sirve para mostrar el mecanismo; las métricas sirven para defender el resultado experimental.</p>
+    <p><b>Cómo se usan:</b> empiece la exposición señalando la precisión y el FPR, y explique que el reactivo tiene FPR 1,000 porque bloquea al cliente legítimo. Después señale el MTTC: el propuesto tarda más porque primero reúne evidencia. No oculte ese costo; es la tesis del artículo.</p>
+    <p><b>Código:</b> la franja se pinta en <code>pintarKpis()</code>, <code>frontend/app.js</code> línea 710; los datos llegan de <code>loadMetricas()</code>, línea 696, que consume <code>/api/metrics</code>. El endpoint está en <code>lab/src/api.py</code>, <code>metricas()</code>, línea 66, y lee <code>lab/results/resumen.json</code>. La tarjeta de corrida se actualiza en <code>pintarProgreso()</code>, línea 328.</p>
+    <p><b>Artículo:</b> Tabla VI (resultados agregados) y Fig. 5 (precisión, sensibilidad, F1 y FPR). La discusión del costo temporal está en la Sección V-B.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>La actividad reciente y la respuesta</h2>
+  <table class="duo"><tr>
+    <td style="width:64%">
+      <figure class="figura">
+        <img src="capturas/paneles/12_overview_feed.png" alt="Últimos eventos en la perspectiva general">
+        <figcaption><b>Captura 4.3.</b> Panel “Últimos eventos”. Resume el feed del monitor: alertas, patrones, bloqueos, expiraciones, comandos y cambios de episodio. El enlace “abrir monitor” lleva a la vista 02.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/13_overview_bloqueos.png" alt="Bloqueos vigentes">
+        <figcaption><b>Captura 4.4.</b> “Bloqueos vigentes”. Cada tarjeta muestra la IP bloqueada, el TTL restante, el destino, la categoría, el riesgo y el identificador de la política.</figcaption>
+      </figure>
+      <figure class="figura">
+        <img src="capturas/paneles/14_overview_throughput.png" alt="Alertas por segundo">
+        <figcaption><b>Captura 4.5.</b> “Alertas por segundo”. Gráfica de barras que se desplaza con cada ciclo de consulta al índice.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Últimos eventos.</b> Es una versión condensada del monitor. Los eventos se colorean por tipo: las alertas en verde, los patrones en azul, los bloqueos en naranja y los comandos en gris. Sirve para confirmar que el lazo está vivo sin cambiar de vista.</p>
+    <p><b>Bloqueos vigentes.</b> Solo aparecen políticas cuyo TTL no ha vencido. Si el panel dice “Sin bloqueos activos”, no significa que el sistema falle: puede estar entre episodios o haber expirado el bloqueo. Al hacer una demostración, pause el replay justo después de un bloqueo para que la tarjeta no desaparezca.</p>
+    <p><b>Alertas por segundo.</b> Es una lectura de carga, no una métrica del artículo. Picos altos corresponden a reconocimiento o fuerza bruta; la línea plana corresponde a tráfico benigno.</p>
+    <p><b>Código:</b> el mini feed se pinta en <code>renderMiniFeed()</code>, <code>frontend/app.js</code> línea 481; los bloqueos en <code>pintarBloqueos()</code>, línea 355; la gráfica en <code>dibujarGrafica()</code> y <code>tickGrafica()</code>, líneas 546 y 599. El feed llega de <code>/api/feed</code> (<code>api.py</code>, línea 122) y las políticas activas de <code>/api/state</code> (<code>api.py</code>, línea 132).</p>
+    <p><b>Artículo:</b> la secuencia de eventos corresponde a la Fig. 2 y al lazo descrito en la Sección IV-A; la gráfica de alertas se relaciona con la Fig. 3 y la Tabla VII.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Los escenarios y el lazo de decisión</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/15_overview_escenarios.png" alt="Matriz de escenarios">
+    <figcaption><b>Captura 4.6.</b> “Escenarios de la campaña”. Seis tarjetas, una por tipo de tráfico. Cada una muestra el código, el nombre, el promedio de alertas por episodio, el MTTC del esquema propuesto y los falsos positivos del reactivo. Al hacer clic, abre la vista de Episodios filtrada por ese escenario.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/16_overview_pipeline.png" alt="Pipeline de la firma a la política">
+    <figcaption><b>Captura 4.7.</b> “De la firma a la política”. Resume las cinco estaciones del lazo: detección, centralización, correlación, decisión y aplicación con expiración.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>La matriz es la puerta de entrada al detalle experimental. Si el profesor pregunta “¿cómo se comporta el reconocimiento?”, haga clic en esa tarjeta y llegará a los diez episodios de reconocimiento con sus alertas, políticas y MTTC. Es la forma más rápida de pasar de una cifra agregada a la evidencia que la sostiene.</p>
+    <p>El pipeline es didáctico: no es interactivo. Úselo para explicar que Snort no bloquea, que el índice centraliza y que la decisión ocurre en un punto distinto del sensor. Ese desacople es lo que permite auditar y revertir.</p>
+    <p><b>Código:</b> la matriz se genera en <code>renderMatrix()</code>, <code>frontend/app.js</code> línea 725, y su clic en <code>prepararMatrix()</code>, línea 748. El pipeline está en el HTML, <code>frontend/index.html</code> alrededor de la línea 230, y usa los estilos <code>.pipeline-panel</code> de <code>frontend/styles.css</code>.</p>
+    <p><b>Artículo:</b> Tabla V (comportamiento por escenario) y Fig. 4 (alertas por clave). El lazo de cinco pasos se corresponde con la Fig. 2 y la Sección IV-A.</p>
+  </div>
+</div>
+
+<div class="ancha capitulo">
+  <h1 class="capitulo">05 · Monitor en vivo</h1>
+  <p class="entrada">Es la vista 02. Mientras la perspectiva general resume, el monitor muestra el detalle cronológico: cada evento del replay con su hora simulada, su tipo y su contenido. Es la vista que se deja abierta durante la demostración para que el profesor vea “pensar” al sistema.</p>
+
+  <h2>Cabecera y filtros</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/20_live_cabecera.png" alt="Cabecera del monitor en vivo">
+    <figcaption><b>Captura 5.1.</b> Cabecera del monitor. Los filtros segmentados permiten ver Todo, Episodios, Patrones, Bloqueos o Sistema. El filtro no borra eventos: oculta los que no corresponden.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>Los filtros son la herramienta para contar una historia. Si quiere explicar la correlación, elija “Patrones”; si quiere mostrar la respuesta, elija “Bloqueos”; si quiere mostrar que el sistema también registra comandos y cambios de episodio, elija “Sistema”. El contador y el flujo se actualizan solos.</p>
+    <p><b>Código:</b> los botones están en <code>frontend/index.html</code>, líneas 253–270; el filtro se aplica en <code>pasaFiltro()</code>, <code>frontend/app.js</code> línea 449, y el registro se redibuja en <code>renderLog()</code>, línea 470.</p>
+    <p><b>Artículo:</b> la traza de eventos es la contraparte visual del Algorithm 1 y de la Fig. 10.</p>
+  </div>
+</div>
+
+<div class="ancha lado cuadrado">
+  <h2>El registro de eventos</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/21_live_feed_1.png" alt="Registro de eventos del monitor">
+    <figcaption><b>Captura 5.2.</b> Registro de eventos. Cada línea muestra el número de secuencia, la hora simulada y la hora real, un distintivo de tipo y el cuerpo del evento. Los botones superiores permiten activar o desactivar el auto-scroll y limpiar la vista.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>La hora de la izquierda es la hora de la captura original; la de la derecha es la hora real en que el replay la procesó. Esa diferencia es la velocidad: a 25×, un evento de las 16:25:55 se procesa a las 20:14:26. Los tipos de evento son:</p>
+    <ul>
+      <li><b>feed_inicio / feed_vuelta:</b> arranque o reinicio de la secuencia de 60 episodios.</li>
+      <li><b>episodio_inicio / episodio_fin:</b> fronteras del episodio, con escenario, etiqueta y repetición.</li>
+      <li><b>alertas:</b> lote de alertas nuevas, con total, indexadas y muestra.</li>
+      <li><b>patron:</b> patrón correlacionado con confianza y riesgo.</li>
+      <li><b>politica_aplicada / politica_expirada:</b> bloqueo y reversión.</li>
+      <li><b>observacion:</b> patrón con riesgo intermedio que no alcanza el umbral de bloqueo.</li>
+      <li><b>comando:</b> pausa, velocidad, escenario o reinicio recibido.</li>
+    </ul>
+    <p><b>Cómo se usa:</b> pausar el replay congela el registro; reanudar lo continúa. “Limpiar vista” solo borra lo visible en el navegador, no los archivos del servidor. Si recarga la página, el registro se reconstruye desde <code>/api/feed</code>.</p>
+    <p><b>Código:</b> el feed se consulta en <code>tickFeed()</code>, <code>frontend/app.js</code> línea 507; cada evento se construye en <code>crearEvento()</code>, línea 436, y se inserta en <code>appendEvento()</code>, línea 459. El backend lee las últimas líneas de <code>events.jsonl</code> en <code>feed_eventos()</code>, <code>api.py</code> línea 122.</p>
+    <p><b>Artículo:</b> Algorithm 1 y Fig. 10; los eventos de bloqueo se relacionan con la Fig. 11.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Episodio, bloqueos y contadores</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/22_live_episodio.png" alt="Tarjeta del episodio actual">
+        <figcaption><b>Captura 5.3.</b> “Episodio actual”. Código, escenario, etiqueta, repetición, número de alertas y barra de progreso.</figcaption>
+      </figure>
+      <figure class="figura">
+        <img src="capturas/paneles/23_live_bloqueos.png" alt="Bloqueos del monitor">
+        <figcaption><b>Captura 5.4.</b> “Bloqueos vigentes” en el monitor. Es la misma información de la perspectiva general, con el TTL en curso.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/24_live_contadores.png" alt="Contadores del monitor">
+        <figcaption><b>Captura 5.5.</b> Contadores acumulados: alertas, indexadas, patrones, observaciones, políticas y episodios completados.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p><b>Episodio actual.</b> Si dice “entre episodios”, el replay está cambiando de captura. La barra de progreso compara alertas vistas con el total del episodio; no es una barra de tiempo. Un episodio de reconocimiento tiene más alertas que uno benigno, por eso la barra no avanza a la misma velocidad.</p>
+    <p><b>Bloqueos.</b> La tarjeta desaparece cuando expira el TTL o cuando termina el episodio; el agente limpia la lista al cerrar cada episodio. Para una foto estable, pause el replay durante el bloqueo.</p>
+    <p><b>Contadores.</b> “Alertas” cuenta las vistas por el replay; “indexadas” cuenta las que el índice aceptó. Normalmente coinciden; si no, el índice rechazó un lote. “Patrones” y “políticas” son acumulados de la corrida, no del episodio. “Episodios” muestra completados sobre 60.</p>
+    <p><b>Código:</b> el progreso se pinta en <code>pintarProgreso()</code>, <code>frontend/app.js</code> línea 328; los contadores en <code>pintarEstado()</code>, línea 249. Los datos vienen de <code>/api/state</code> (<code>api.py</code>, línea 132), que lee <code>state.json</code> escrito por <code>Feed._guardar_state()</code>, <code>live_feed.py</code> línea 113.</p>
+    <p><b>Artículo:</b> Tabla V y Sección IV-D; la progresión de episodios está en la Sección IV-H.</p>
+  </div>
+</div>
+
+<div class="ancha capitulo">
+  <h1 class="capitulo">06 · Topología</h1>
+  <p class="entrada">Es la vista 03. No es interactiva salvo por la lectura: sirve para explicar dónde ocurre cada cosa. Muestra las tres redes del laboratorio, el gateway con sus tres interfaces y los nodos que generan o reciben tráfico. Es la vista que responde “¿por dónde pasa el ataque?”.</p>
+
+  <h2>El mapa de red</h2>
+  <figure class="figura">
+    <img src="capturas/paneles/30_topology_cabecera.png" alt="Cabecera de topología">
+    <figcaption><b>Captura 6.1.</b> Cabecera. La leyenda distingue la red externa (naranja), la interna (verde) y la de gestión (azul). El texto resume la idea: el gateway concentra la inspección y la aplicación de políticas.</figcaption>
+  </figure>
+  <figure class="figura">
+    <img src="capturas/paneles/31_topology_mapa.png" alt="Mapa de topología">
+    <figcaption><b>Captura 6.2.</b> Mapa. A la izquierda, el atacante y el cliente legítimo en 10.10.10.0/24. Al centro, el gateway con Snort y nftables. Arriba, el host de gestión con el índice y los agentes. A la derecha, los servidores internos 10.10.20.10.</figcaption>
+  </figure>
+  <div class="ficha">
+    <h3>Qué significa y cómo se usa</h3>
+    <p>La topología separa planos: el tráfico de datos cruza el gateway; el de gestión no se mezcla con el de los atacantes. Esa separación es la que permite que el índice y los agentes vean las alertas sin estar expuestos al tráfico hostil. El gateway tiene tres direcciones, una por red, y es el único punto donde se aplica nftables.</p>
+    <p><b>Cómo se usa:</b> recorra el mapa con el dedo o el puntero: atacante → gateway → servidor interno. Luego señale el host de gestión y explique que allí viven el índice y los agentes. Si el profesor pregunta por qué no se bloquea en el sensor, la respuesta está en el dibujo: el sensor solo observa; la decisión se toma en el gateway.</p>
+    <p><b>Código:</b> el SVG está escrito directamente en <code>frontend/index.html</code>, líneas 350–427. Los estilos de las zonas y nodos están en <code>frontend/styles.css</code>, sección de topología desde la línea 1057. El inventario se llena desde <code>/api/topology</code>, <code>api.py</code> línea 301, con <code>loadTopologia()</code>, <code>app.js</code> línea 776.</p>
+    <p><b>Artículo:</b> Fig. 2 (arquitectura y flujo) y Tabla III (nodos del entorno); la descripción del entorno está en la Sección IV-B.</p>
+  </div>
+</div>
+
+<div class="ancha">
+  <h2>Inventario y recorrido de una alerta</h2>
+  <table class="duo"><tr>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/32_topology_inventario.png" alt="Inventario de nodos">
+        <figcaption><b>Captura 6.3.</b> “Nodos y funciones”. Tabla con nombre, dirección, función y segmento. Es la versión legible del mapa.</figcaption>
+      </figure>
+    </td>
+    <td>
+      <figure class="figura">
+        <img src="capturas/paneles/33_topology_recorrido.png" alt="Recorrido de una alerta">
+        <figcaption><b>Captura 6.4.</b> “Qué ocurre con una alerta”. Los cinco pasos del lazo, desde la firma de Snort hasta la política con expiración.</figcaption>
+      </figure>
+    </td>
+  </tr></table>
+  <div class="ficha">
+    <h3>Qué significan y cómo se usan</h3>
+    <p>El inventario permite responder con precisión si preguntan por una IP: 10.10.10.20 es el atacante; 10.10.10.30 el cliente legítimo; 10.10.10.1, 10.10.20.1 y 10.10.30.1 son las interfaces del gateway; 10.10.20.10 es el servidor HTTP/SSH; 10.10.30.10 es el host de gestión. El segmento se muestra como una etiqueta para no confundir redes.</p>
+    <p>El recorrido es el mismo de la vista de perspectiva general, pero contado desde la red. Úselo como guion corto: “Snort detecta y no bloquea; el recolector centraliza; el conector consulta; el correlacionador agrupa; el decisor gradúa y nftables aplica”.</p>
+    <p><b>Código:</b> la tabla se llena en <code>loadTopologia()</code>, <code>app.js</code> línea 776, con los nodos de <code>api.topologia()</code>, <code>api.py</code> línea 301. Los pasos son HTML estático en <code>frontend/index.html</code>, alrededor de la línea 440.</p>
+    <p><b>Artículo:</b> Tabla III y Fig. 2; el recorrido coincide con la Sección IV-A y el Algorithm 1.</p>
+  </div>
+</div>

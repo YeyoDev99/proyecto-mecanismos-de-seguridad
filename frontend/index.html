@@ -3,224 +3,846 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Consola SOC — Correlación de Alertas IDS/IPS</title>
+<meta name="description" content="Atalaya — consola del laboratorio de correlación de alertas IDS/IPS y bloqueo adaptativo.">
+<title>Atalaya — Consola del laboratorio IDS/IPS</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="app">
 
-  <header class="topbar">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M12 2l8 3.5v5.7c0 4.9-3.4 8.6-8 10.8-4.6-2.2-8-5.9-8-10.8V5.5L12 2z"/>
-        <path d="M8.5 12l2.5 2.5 4.5-5"/>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.5-7 4 14 2.5-7H22"/></symbol>
+  <symbol id="i-topology" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 11.2 16.9 6.8M7.2 12.8l9.7 4.4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5.4c0 4.6-3.2 8.1-8 9.6-4.8-1.5-8-5-8-9.6V6l8-3Z"/><path d="m8.5 12 2.4 2.4 4.6-5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18"/><rect x="5" y="12" width="3" height="6"/><rect x="10.5" y="8" width="3" height="10"/><rect x="16" y="4" width="3" height="14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4"/><path d="M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.1"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m14 7 5 5-5 5"/></symbol>
+</svg>
+
+<div class="shell">
+
+  <aside class="rail">
+    <a class="brand" href="#overview" data-nav="overview" aria-label="Atalaya, ir a la perspectiva general">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 36V18"/>
+        <path d="M7.5 18a12.5 12.5 0 0 1 25 0"/>
+        <path d="M12.5 18a7.5 7.5 0 0 1 15 0"/>
+        <circle cx="20" cy="18" r="2.1"/>
+        <path d="M14 36h12"/>
       </svg>
-      <div>
-        <div class="brand-title">Consola SOC · Laboratorio</div>
-        <div class="brand-sub">IDS/IPS · Agentes de IA · Bloqueo adaptativo</div>
+      <span class="brand-copy">
+        <span class="brand-word">Atalaya</span>
+        <span class="brand-sub">IDS/IPS · laboratorio</span>
+      </span>
+    </a>
+
+    <div class="rail-state">
+      <span class="rail-state-line"><i class="dot" id="railDot"></i><span id="railStatus">en espera</span></span>
+      <span class="rail-clock" id="railClock">--:--:--</span>
+    </div>
+
+    <nav class="nav" aria-label="Secciones de la consola">
+      <a class="nav-item" href="#overview" data-nav="overview"><span class="nav-num">01</span><span class="nav-label">Perspectiva general</span></a>
+      <a class="nav-item" href="#live" data-nav="live"><span class="nav-num">02</span><span class="nav-label">Monitor en vivo</span></a>
+      <a class="nav-item" href="#topology" data-nav="topology"><span class="nav-num">03</span><span class="nav-label">Topología</span></a>
+      <a class="nav-item" href="#episodes" data-nav="episodes"><span class="nav-num">04</span><span class="nav-label">Episodios</span></a>
+      <a class="nav-item" href="#index" data-nav="index"><span class="nav-num">05</span><span class="nav-label">Índice de alertas</span></a>
+      <a class="nav-item" href="#policies" data-nav="policies"><span class="nav-num">06</span><span class="nav-label">Políticas</span><span class="nav-badge" id="navPolicies" hidden>0</span></a>
+      <a class="nav-item" href="#results" data-nav="results"><span class="nav-num">07</span><span class="nav-label">Resultados</span></a>
+      <a class="nav-item" href="#evidence" data-nav="evidence"><span class="nav-num">08</span><span class="nav-label">Evidencias</span></a>
+      <a class="nav-item" href="#config" data-nav="config"><span class="nav-num">09</span><span class="nav-label">Configuración</span></a>
+    </nav>
+
+    <div class="rail-foot">
+      <p class="rail-kicker">Campaña</p>
+      <p class="rail-figure">60 episodios<br><span>3 562 alertas</span></p>
+      <p class="rail-sign">Yader I. Quiroga Torres<br>Ingeniería de Sistemas · 2026</p>
+    </div>
+  </aside>
+
+  <div class="main">
+
+    <header class="topbar">
+      <div class="title-block">
+        <p class="eyebrow" id="pageEyebrow">01 · Perspectiva general</p>
+        <h1 id="pageTitle">Sala de situación</h1>
       </div>
-    </div>
-    <div class="topbar-right">
-      <div class="clock" id="clock">--:--:--</div>
-      <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">conectando</span></div>
-    </div>
-  </header>
-
-  <section class="deck">
-    <div class="deck-group">
-      <button class="btn primary" id="btnPlay">En pausa</button>
-      <label class="ctl-label">Velocidad
-        <select id="selVel">
-          <option value="5">5x</option>
-          <option value="10">10x</option>
-          <option value="25" selected>25x</option>
-          <option value="50">50x</option>
-          <option value="100">100x</option>
-          <option value="200">200x</option>
-        </select>
-      </label>
-    </div>
-    <div class="deck-group">
-      <span class="ctl-label">Ejecutar escenario</span>
-      <div class="btn-row" id="scenarioBtns"></div>
-    </div>
-    <div class="deck-group">
-      <button class="btn" id="btnTodos">Todos</button>
-      <button class="btn" id="btnReiniciar">Reiniciar feed</button>
-      <button class="btn" id="btnEvaluar">Re-evaluar</button>
-      <button class="btn danger-ghost" id="btnResetIdx">Limpiar índice</button>
-    </div>
-    <div class="deck-group indexer-chip" id="indexerChip">índice: …</div>
-  </section>
-
-  <section class="kpis" id="kpis">
-    <div class="kpi"><span class="kpi-label">Precisión</span><span class="kpi-value" id="kpiPrecision">—</span><span class="kpi-sub" id="kpiPrecisionSub"></span></div>
-    <div class="kpi"><span class="kpi-label">Tasa de falsos positivos</span><span class="kpi-value danger" id="kpiFpr">—</span><span class="kpi-sub" id="kpiFprSub"></span></div>
-    <div class="kpi"><span class="kpi-label">MTTC medio</span><span class="kpi-value" id="kpiMttc">—</span><span class="kpi-sub">segundos hasta contención</span></div>
-    <div class="kpi"><span class="kpi-label">Episodios</span><span class="kpi-value" id="kpiEpisodios">—</span><span class="kpi-sub" id="kpiEpisodiosSub"></span></div>
-    <div class="kpi"><span class="kpi-label">Alertas vistas</span><span class="kpi-value" id="kpiAlertas">0</span><span class="kpi-sub">indexadas: <span id="kpiIndexadas">0</span></span></div>
-    <div class="kpi"><span class="kpi-label">Políticas activas</span><span class="kpi-value warn" id="kpiPoliticas">0</span><span class="kpi-sub">bloqueos vigentes</span></div>
-  </section>
-
-  <nav class="tabs" id="tabs">
-    <button class="tab active" data-tab="live">En vivo</button>
-    <button class="tab" data-tab="episodios">Episodios</button>
-    <button class="tab" data-tab="indice">Índice</button>
-    <button class="tab" data-tab="politicas">Políticas</button>
-    <button class="tab" data-tab="topologia">Topología</button>
-    <button class="tab" data-tab="metricas">Métricas</button>
-    <button class="tab" data-tab="config">Parámetros</button>
-  </nav>
-
-  <main class="tabpanels">
-
-    <section class="tabpage active" id="page-live">
-      <div class="live-wrap">
-        <div class="feed" id="feed"></div>
-        <aside class="blocklist">
-          <div class="blocklist-head">Bloqueos vigentes</div>
-          <div id="blocklist" class="blocklist-body"><div class="empty">sin bloqueos activos</div></div>
-        </aside>
+      <div class="top-actions">
+        <div class="clock-block">
+          <span class="clock-label">hora local</span>
+          <span class="clock" id="clock">--:--:--</span>
+        </div>
+        <div class="status-chip" id="statusChip"><i class="dot"></i><span id="statusText">conectando</span></div>
+        <button class="btn btn-play" id="btnPlay" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg>
+          <span id="btnPlayText">Pausar</span>
+        </button>
+        <label class="speed-control">
+          <span>velocidad</span>
+          <select id="selVel" aria-label="Velocidad del replay">
+            <option value="1">1× tiempo real</option>
+            <option value="5">5×</option>
+            <option value="10">10×</option>
+            <option value="25" selected>25×</option>
+            <option value="50">50×</option>
+            <option value="100">100×</option>
+            <option value="200">200×</option>
+          </select>
+        </label>
+        <details class="menu" id="scenarioMenu">
+          <summary class="btn btn-menu">Ejecutar escenario</summary>
+          <div class="menu-panel">
+            <p class="menu-title">Poner en cola</p>
+            <div class="menu-grid" id="scenarioButtons"></div>
+            <div class="menu-foot">
+              <button class="btn btn-sm" id="btnAll" type="button">Todos los episodios</button>
+              <button class="btn btn-sm btn-danger" id="btnRestart" type="button">Reiniciar feed</button>
+            </div>
+          </div>
+        </details>
       </div>
-    </section>
+    </header>
 
-    <section class="tabpage" id="page-episodios">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Episodios del experimento</h2>
-          <div class="seg-toggle" id="schemeToggle">
-            <button data-scheme="propuesto" class="active">Propuesto</button>
-            <button data-scheme="baseline">Reactivo</button>
+    <div class="viewport">
+
+      <!-- ============ 01 · PERSPECTIVA GENERAL ============ -->
+      <section class="view" id="view-overview" data-view="overview">
+
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="kicker">Correlación temporal · decisión autónoma</p>
+            <h2 class="hero-title">La diferencia entre una alerta y un ataque <em>es el tiempo.</em></h2>
+            <p class="hero-text">Dos agentes se interponen entre Snort y la respuesta: uno reúne la evidencia dispersa en una ventana de sesenta segundos; el otro decide si esa evidencia merece un bloqueo. Toda decisión queda registrada, es temporal y se revierte sola.</p>
+            <div class="hero-tags">
+              <span>Snort 3.13</span>
+              <span>Índice compatible con Wazuh</span>
+              <span>nftables</span>
+              <span>60 episodios pareados</span>
+            </div>
+          </div>
+          <aside class="run-card">
+            <div class="run-head">
+              <span class="micro">corrida actual</span>
+              <span class="run-state" id="runStatus">en espera</span>
+            </div>
+            <p class="run-episode" id="runEpisode">—</p>
+            <p class="run-meta" id="runMeta">esperando el primer episodio</p>
+            <div class="progress" aria-hidden="true"><i id="runProgress"></i></div>
+            <p class="run-progress-text" id="runProgressText">0 / 0 alertas</p>
+            <dl class="run-stats">
+              <div><dt>alertas vistas</dt><dd id="runAlerts">0</dd></div>
+              <div><dt>patrones</dt><dd id="runPatterns">0</dd></div>
+              <div><dt>políticas</dt><dd id="runPolicies">0</dd></div>
+              <div><dt>en el índice</dt><dd id="runIndexed">0</dd></div>
+            </dl>
+          </aside>
+        </div>
+
+        <div class="metric-strip" aria-label="Indicadores principales">
+          <div class="metric">
+            <span class="metric-label">Precisión</span>
+            <span class="metric-value" id="kpiPrecision">—</span>
+            <span class="metric-sub" id="kpiPrecisionSub">esquema propuesto</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Tasa de falsos positivos</span>
+            <span class="metric-value accent" id="kpiFpr">—</span>
+            <span class="metric-sub" id="kpiFprSub">esquema propuesto</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">MTTC medio</span>
+            <span class="metric-value" id="kpiMttc">—</span>
+            <span class="metric-sub" id="kpiMttcSub">segundos hasta contención</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Episodios</span>
+            <span class="metric-value" id="kpiEpisodes">—</span>
+            <span class="metric-sub" id="kpiEpisodesSub">diez por escenario</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Alertas vistas</span>
+            <span class="metric-value live-value" id="kpiAlerts">0</span>
+            <span class="metric-sub" id="kpiAlertsSub">indexadas: 0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Bloqueos vigentes</span>
+            <span class="metric-value accent" id="kpiBlocks">0</span>
+            <span class="metric-sub" id="kpiBlocksSub">políticas con TTL activo</span>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="table" id="episodeTable">
-            <thead>
-              <tr><th>Episodio</th><th>Escenario</th><th>Etiqueta</th><th>Alertas</th><th>Políticas</th><th>MTTC</th><th>Resultado</th><th></th></tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="panel" style="margin-top:14px">
-        <div class="panel-head">
-          <h2>Detalle de alertas</h2>
-          <span class="panel-tag" id="alertEpTag">selecciona un episodio</span>
-        </div>
-        <div class="table-wrap slim">
-          <table class="table" id="alertTable">
-            <thead>
-              <tr><th>Hora</th><th>Origen</th><th>Destino</th><th>Firma</th><th>Categoría</th><th>Prioridad</th></tr>
-            </thead>
-            <tbody><tr><td colspan="6" class="empty-row">Haz clic en un episodio para ver sus alertas</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
 
-    <section class="tabpage" id="page-indice">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Buscador del índice</h2>
-          <span class="panel-tag" id="idxTag">Wazuh-compatible · SQLite</span>
-        </div>
-        <div class="searchbar">
-          <input id="qSrc" placeholder="IP origen contiene…" class="inp">
-          <input id="qSid" placeholder="SID exacto (ej. 1000001)" class="inp sm">
-          <input id="qCat" placeholder="categoría" class="inp sm">
-          <input id="qTexto" placeholder="texto libre" class="inp">
-          <button class="btn primary" id="btnBuscar">Buscar</button>
-        </div>
-        <div class="table-wrap slim">
-          <table class="table" id="idxTable">
-            <thead>
-              <tr><th>Timestamp</th><th>Origen</th><th>Destino</th><th>SID</th><th>Mensaje</th><th>Categoría</th><th>Prioridad</th></tr>
-            </thead>
-            <tbody><tr><td colspan="7" class="empty-row">Ejecuta una búsqueda</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+        <div class="overview-grid">
+          <section class="panel panel-feed">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">actividad</p>
+                <h3 class="panel-title">Últimos eventos</h3>
+              </div>
+              <a class="text-link" href="#live" data-nav="live">abrir monitor <svg class="ico"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="mini-feed" id="overviewFeed">
+              <div class="empty-state">Esperando eventos del pipeline…</div>
+            </div>
+          </section>
 
-    <section class="tabpage" id="page-politicas">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Políticas de bloqueo</h2>
-          <span class="panel-tag">generadas por el agente de decisión</span>
-        </div>
-        <div class="table-wrap">
-          <table class="table" id="polTable">
-            <thead>
-              <tr><th>ID</th><th>Origen</th><th>Destino</th><th>Riesgo</th><th>Categoría</th><th>TTL</th><th>Expira</th><th>Episodio</th><th>Estado</th></tr>
-            </thead>
-            <tbody><tr><td colspan="9" class="empty-row">sin políticas registradas</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="tabpage" id="page-topologia">
-      <div class="grid2">
-        <div class="panel">
-          <div class="panel-head"><h2>Topología del laboratorio</h2><span class="panel-tag">3 segmentos · namespaces</span></div>
-          <div class="topology" id="topology"></div>
-          <div class="legend">
-            <span><i class="sw sw-ext"></i>Externa 10.10.10.0/24</span>
-            <span><i class="sw sw-int"></i>Interna 10.10.20.0/24</span>
-            <span><i class="sw sw-mgt"></i>Gestión 10.10.30.0/24</span>
+          <div class="overview-side">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">respuesta</p>
+                  <h3 class="panel-title">Bloqueos vigentes</h3>
+                </div>
+                <span class="count-mark" id="overviewBlockCount">0</span>
+              </div>
+              <div class="block-list" id="overviewBlocks">
+                <div class="empty-state">Sin bloqueos activos.</div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">señal</p>
+                  <h3 class="panel-title">Alertas por segundo</h3>
+                </div>
+                <span class="chart-value" id="throughputValue">0</span>
+              </div>
+              <canvas class="spark" id="throughputChart" height="120" aria-label="Alertas procesadas por segundo"></canvas>
+              <p class="panel-note">ventana móvil de 60 s · muestreo cada segundo</p>
+            </section>
           </div>
         </div>
-        <div class="panel">
-          <div class="panel-head"><h2>Flujo de datos</h2><span class="panel-tag">detección → decisión → bloqueo</span></div>
-          <ol class="steps">
-            <li><b>1 · Detección</b> — Snort 3 en modo IDS inspecciona el tráfico del gateway y escribe alertas JSON (alert_json).</li>
-            <li><b>2 · Centralización</b> — el recolector normaliza cada evento y lo envía al índice compatible con Wazuh Indexer.</li>
-            <li><b>3 · Correlación</b> — el conector consulta el índice cada 5 s; el agente de correlación agrupa alertas por origen+destino+categoría en ventanas de 60 s.</li>
-            <li><b>4 · Decisión</b> — el agente de decisión calcula el riesgo R = ws·S + wc·C + wa·A; si R ≥ 0.6 genera la política.</li>
-            <li><b>5 · Aplicación</b> — el aplicador valida la IP y la agrega al conjunto nftables con TTL (600–3600 s); la regla forward descarta el tráfico.</li>
-            <li><b>6 · Expiración</b> — al vencer el TTL el bloqueo se revierte solo; cada política queda auditada en JSONL.</li>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">cobertura</p>
+              <h3 class="panel-title">Escenarios de la campaña</h3>
+            </div>
+            <a class="text-link" href="#episodes" data-nav="episodes">ver episodios <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="scenario-matrix" id="scenarioMatrix"></div>
+        </section>
+
+        <section class="panel pipeline-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">arquitectura</p>
+              <h3 class="panel-title">De la firma a la política</h3>
+            </div>
+            <span class="panel-note">lazo cerrado · cinco etapas</span>
+          </div>
+          <ol class="pipeline">
+            <li><span class="pipe-num">01</span><strong>Snort 3</strong><small>Inspección de tráfico en el gateway. Escribe alertas JSON sin bloquear.</small></li>
+            <li><span class="pipe-num">02</span><strong>Índice</strong><small>Contrato de Wazuh Indexer: ingesta y búsqueda por rango temporal.</small></li>
+            <li><span class="pipe-num">03</span><strong>Correlación</strong><small>Origen, destino y categoría en una ventana deslizante de 60 s.</small></li>
+            <li><span class="pipe-num">04</span><strong>Decisión</strong><small>R = 0,3·S + 0,4·C + 0,3·A. Si R ≥ 0,6 se genera la política.</small></li>
+            <li><span class="pipe-num">05</span><strong>nftables</strong><small>Conjunto con expiración. El bloqueo se revierte al vencer el TTL.</small></li>
           </ol>
+        </section>
+      </section>
+
+      <!-- ============ 02 · MONITOR EN VIVO ============ -->
+      <section class="view" id="view-live" data-view="live">
+        <div class="view-head">
+          <div>
+            <p class="kicker">registro cronológico</p>
+            <h2>Todo lo que ocurre, mientras ocurre</h2>
+            <p>Eventos del replay acelerado: inicio de episodio, alertas, patrones correlacionados, decisiones y expiraciones.</p>
+          </div>
+          <div class="segmented" id="feedFilters" role="group" aria-label="Filtrar eventos">
+            <button class="active" data-filter="all" type="button">Todo</button>
+            <button data-filter="episode" type="button">Episodios</button>
+            <button data-filter="pattern" type="button">Patrones</button>
+            <button data-filter="block" type="button">Bloqueos</button>
+            <button data-filter="system" type="button">Sistema</button>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <section class="tabpage" id="page-metricas">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Comparación de esquemas</h2>
-          <span class="panel-tag">60 episodios · evaluación pareada</span>
+        <div class="live-grid">
+          <section class="panel panel-feed panel-tall">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">flujo</p>
+                <h3 class="panel-title">Registro de eventos</h3>
+              </div>
+              <div class="feed-tools">
+                <label class="check"><input type="checkbox" id="followFeed" checked><span>seguir</span></label>
+                <button class="btn btn-xs" id="clearFeed" type="button">limpiar vista</button>
+              </div>
+            </div>
+            <div class="event-log" id="eventLog" role="log" aria-live="polite">
+              <div class="empty-state">Esperando el primer evento…</div>
+            </div>
+          </section>
+
+          <div class="live-side">
+            <section class="panel" id="currentEpisodeCard">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">en curso</p>
+                  <h3 class="panel-title">Episodio actual</h3>
+                </div>
+                <span class="count-mark" id="liveEpisodeCode">—</span>
+              </div>
+              <p class="live-episode-id" id="liveEpisodeId">entre episodios</p>
+              <p class="live-episode-meta" id="liveEpisodeMeta">esperando la siguiente ejecución</p>
+              <div class="progress"><i id="liveProgress"></i></div>
+              <p class="run-progress-text" id="liveProgressText">0 / 0 alertas</p>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">respuesta</p>
+                  <h3 class="panel-title">Bloqueos vigentes</h3>
+                </div>
+                <span class="count-mark" id="liveBlockCount">0</span>
+              </div>
+              <div class="block-list" id="activeBlocks">
+                <div class="empty-state">Sin bloqueos activos.</div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">acumulado</p>
+                  <h3 class="panel-title">Contadores de la corrida</h3>
+                </div>
+              </div>
+              <dl class="counter-list" id="liveCounters">
+                <div><dt>Alertas vistas</dt><dd id="cAlerts">0</dd></div>
+                <div><dt>Indexadas</dt><dd id="cIndexed">0</dd></div>
+                <div><dt>Patrones</dt><dd id="cPatterns">0</dd></div>
+                <div><dt>Observaciones</dt><dd id="cObserve">0</dd></div>
+                <div><dt>Políticas</dt><dd id="cPolicies">0</dd></div>
+                <div><dt>Episodios cerrados</dt><dd id="cEpisodes">0</dd></div>
+              </dl>
+            </section>
+          </div>
         </div>
-        <div class="compare" id="compare"></div>
-      </div>
-      <div class="panel" style="margin-top:14px">
-        <div class="panel-head"><h2>Alertas por escenario</h2><span class="panel-tag">media por episodio</span></div>
-        <div id="scenarioChart" class="chart"></div>
-      </div>
-      <div class="panel" style="margin-top:14px">
-        <div class="panel-head"><h2>Resumen del experimento</h2></div>
-        <div class="resumen-grid" id="resumenGrid"></div>
-      </div>
-    </section>
+      </section>
 
-    <section class="tabpage" id="page-config">
-      <div class="panel">
-        <div class="panel-head"><h2>Parámetros del sistema</h2><span class="panel-tag">congelados antes de la campaña · Tabla IV</span></div>
-        <div class="table-wrap slim">
-          <table class="table" id="cfgTable">
-            <thead><tr><th>Parámetro</th><th>Valor</th><th>Descripción</th></tr></thead>
-            <tbody></tbody>
-          </table>
+      <!-- ============ 03 · TOPOLOGÍA ============ -->
+      <section class="view" id="view-topology" data-view="topology">
+        <div class="view-head">
+          <div>
+            <p class="kicker">banco de pruebas</p>
+            <h2>Tres segmentos, un único punto de decisión</h2>
+            <p>El gateway concentra la inspección y la aplicación de políticas. Todo el tráfico externo hacia la red interna lo atraviesa.</p>
+          </div>
+          <div class="legend-inline">
+            <span><i class="swatch sw-external"></i>externa</span>
+            <span><i class="swatch sw-internal"></i>interna</span>
+            <span><i class="swatch sw-management"></i>gestión</span>
+          </div>
         </div>
-      </div>
-    </section>
 
-  </main>
+        <section class="panel topo-panel">
+          <svg class="topo-svg" viewBox="0 0 1120 480" role="img" aria-label="Topología del laboratorio con redes externa, interna y de gestión">
+            <defs>
+              <marker id="arrow-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="#66705f"/>
+              </marker>
+            </defs>
 
-  <footer class="foot">
-    <span>Snort 3 · nftables · Índice compatible Wazuh · Python · Docker</span>
-    <span id="footStats"></span>
-  </footer>
+            <rect x="24" y="24" width="292" height="432" class="zone zone-external"/>
+            <text x="44" y="54" class="zone-label">RED EXTERNA · 10.10.10.0/24</text>
+
+            <rect x="360" y="24" width="388" height="152" class="zone zone-management"/>
+            <text x="380" y="54" class="zone-label">RED DE GESTIÓN · 10.10.30.0/24</text>
+
+            <rect x="360" y="216" width="388" height="240" class="zone zone-gateway"/>
+            <text x="380" y="246" class="zone-label">GATEWAY · TRES INTERFACES</text>
+
+            <rect x="792" y="24" width="304" height="432" class="zone zone-internal"/>
+            <text x="812" y="54" class="zone-label">RED INTERNA · 10.10.20.0/24</text>
+
+            <!-- external nodes -->
+            <g class="topo-node">
+              <rect x="52" y="120" width="236" height="76"/>
+              <text x="68" y="148" class="node-name">Atacante</text>
+              <text x="68" y="168" class="node-ip">10.10.10.20</text>
+              <text x="68" y="184" class="node-role">Nmap · Hydra · curl</text>
+            </g>
+            <g class="topo-node">
+              <rect x="52" y="286" width="236" height="76"/>
+              <text x="68" y="314" class="node-name">Cliente legítimo</text>
+              <text x="68" y="334" class="node-ip">10.10.10.30</text>
+              <text x="68" y="350" class="node-role">tráfico benigno de fondo</text>
+            </g>
+
+            <!-- management -->
+            <g class="topo-node node-managed">
+              <rect x="388" y="80" width="332" height="70"/>
+              <text x="404" y="108" class="node-name">Host de gestión</text>
+              <text x="404" y="128" class="node-ip">10.10.30.10</text>
+              <text x="404" y="143" class="node-role">índice de alertas · agentes de correlación y decisión</text>
+            </g>
+
+            <!-- gateway -->
+            <g class="topo-node node-gateway">
+              <rect x="388" y="284" width="332" height="116"/>
+              <text x="404" y="312" class="node-name">Gateway</text>
+              <text x="404" y="331" class="node-ip">10.10.10.1 · 10.10.20.1 · 10.10.30.1</text>
+              <rect x="404" y="346" width="300" height="1" class="hair"/>
+              <text x="404" y="368" class="node-role"><tspan class="role-strong">Snort 3.13</tspan> · IDS, salida alert_json</text>
+              <text x="404" y="386" class="node-role"><tspan class="role-strong">nftables</tspan> · set con expiración, regla forward</text>
+            </g>
+
+            <!-- internal -->
+            <g class="topo-node">
+              <rect x="820" y="120" width="248" height="92"/>
+              <text x="836" y="148" class="node-name">Servidor HTTP</text>
+              <text x="836" y="168" class="node-ip">10.10.20.10:80</text>
+              <text x="836" y="186" class="node-role">objetivo de SQLi y fuerza bruta HTTP</text>
+            </g>
+            <g class="topo-node">
+              <rect x="820" y="246" width="248" height="92"/>
+              <text x="836" y="274" class="node-name">Servidor SSH</text>
+              <text x="836" y="294" class="node-ip">10.10.20.10:22</text>
+              <text x="836" y="312" class="node-role">objetivo de fuerza bruta</text>
+            </g>
+
+            <!-- traffic paths -->
+            <path d="M288 158 C 330 158, 330 330, 384 342" class="flow flow-external"/>
+            <path d="M724 342 C 770 342, 770 166, 816 166" class="flow flow-internal"/>
+            <path d="M554 236 L 554 152" class="flow flow-telemetry"/>
+            <path d="M700 152 C 700 204, 700 240, 700 280" class="flow flow-policy"/>
+            <text x="318" y="244" class="flow-label">tráfico</text>
+            <text x="754" y="244" class="flow-label">tráfico</text>
+            <text x="562" y="196" class="flow-label">alertas</text>
+            <text x="708" y="216" class="flow-label">política</text>
+
+            <circle cx="350" cy="330" r="3.2" class="packet packet-a"/>
+            <circle cx="756" cy="330" r="3.2" class="packet packet-b"/>
+          </svg>
+        </section>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">inventario</p><h3 class="panel-title">Nodos y funciones</h3></div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Nodo</th><th>Dirección</th><th>Función</th></tr></thead>
+                <tbody id="topoInventory"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">recorrido</p><h3 class="panel-title">Qué ocurre con una alerta</h3></div>
+            </div>
+            <ol class="steps">
+              <li><b>Snort detecta.</b> La firma coincide y la alerta se escribe en JSON; el sensor no bloquea.</li>
+              <li><b>El recolector centraliza.</b> Cada evento se normaliza y se envía al índice.</li>
+              <li><b>El conector consulta.</b> Cada cinco segundos pregunta por las alertas de la ventana.</li>
+              <li><b>El correlacionador agrupa.</b> Misma clave origen–destino–categoría, 60 s de contexto.</li>
+              <li><b>El decisor gradúa.</b> Severidad, confianza y criticidad producen un riesgo y un TTL.</li>
+              <li><b>nftables aplica.</b> La dirección entra al conjunto; al vencer el TTL, se retira sola.</li>
+            </ol>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ 04 · EPISODIOS ============ -->
+      <section class="view" id="view-episodes" data-view="episodes">
+        <div class="view-head">
+          <div>
+            <p class="kicker">campaña de evaluación</p>
+            <h2>Sesenta episodios, la misma evidencia</h2>
+            <p>Diez repeticiones por escenario, ejecutadas sobre las mismas capturas. La única variable es la lógica de decisión.</p>
+          </div>
+          <div class="head-figures">
+            <div><span>ataques</span><strong>40</strong></div>
+            <div><span>benignos</span><strong>20</strong></div>
+            <div><span>alertas</span><strong>3 562</strong></div>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="table-toolbar">
+            <div class="segmented" id="schemeToggle" role="group" aria-label="Esquema de decisión">
+              <button class="active" data-scheme="propuesto" type="button">Propuesto</button>
+              <button data-scheme="baseline" type="button">Reactivo</button>
+            </div>
+            <select id="filterScenario" aria-label="Filtrar por escenario">
+              <option value="">Todos los escenarios</option>
+            </select>
+            <input type="search" id="filterEpisodeText" placeholder="Buscar episodio o dirección…" aria-label="Buscar episodio">
+            <span class="toolbar-hint" id="episodeCount">—</span>
+          </div>
+          <div class="table-wrap table-tall">
+            <table class="table" id="episodeTable">
+              <thead>
+                <tr><th>Episodio</th><th>Escenario</th><th>Etiqueta</th><th>Alertas</th><th>Políticas</th><th>MTTC</th><th>Resultado</th><th></th></tr>
+              </thead>
+              <tbody><tr><td colspan="8" class="empty-row">Cargando episodios…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" id="episodeDetail">
+          <div class="panel-head detail-head">
+            <div>
+              <p class="panel-kicker">detalle</p>
+              <h3 class="panel-title" id="detailTitle">Selecciona un episodio</h3>
+              <p class="panel-note" id="detailMeta">Haz clic en una fila para inspeccionar sus alertas.</p>
+            </div>
+            <button class="btn btn-sm" id="btnRunEpisode" type="button" disabled>Ejecutar este episodio</button>
+          </div>
+          <div class="detail-stats" id="detailStats"></div>
+          <div class="table-wrap table-slim">
+            <table class="table" id="alertTable">
+              <thead><tr><th>Hora</th><th>Origen</th><th>Destino</th><th>Firma</th><th>Categoría</th><th>Prioridad</th></tr></thead>
+              <tbody><tr><td colspan="6" class="empty-row">Sin episodio seleccionado</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ 05 · ÍNDICE ============ -->
+      <section class="view" id="view-index" data-view="index">
+        <div class="view-head">
+          <div>
+            <p class="kicker">consulta directa</p>
+            <h2>El índice, sin intermediarios</h2>
+            <p>Búsqueda sobre el contrato de Wazuh Indexer: origen, firma, categoría o texto libre. Lo que el conector ve también lo puede ver el operador.</p>
+          </div>
+          <div class="index-health" id="indexHealth">
+            <i class="dot"></i><span id="indexHealthText">consultando índice…</span>
+          </div>
+        </div>
+
+        <section class="panel">
+          <form class="search-form" id="indexForm">
+            <label>Origen<input type="text" id="qSrc" placeholder="10.10.10.20" autocomplete="off"></label>
+            <label>SID<input type="text" id="qSid" placeholder="1000001" inputmode="numeric" autocomplete="off"></label>
+            <label>Categoría<input type="text" id="qCat" placeholder="attempted-recon" list="categoryList" autocomplete="off"></label>
+            <label class="grow">Texto libre<input type="text" id="qText" placeholder="SSH, UNION, /admin…" autocomplete="off"></label>
+            <button class="btn btn-primary" type="submit">Consultar</button>
+          </form>
+          <datalist id="categoryList">
+            <option value="attempted-recon"></option>
+            <option value="web-application-attack"></option>
+          </datalist>
+          <div class="search-meta" id="searchMeta">Sin consulta ejecutada.</div>
+          <div class="table-wrap table-tall">
+            <table class="table" id="indexTable">
+              <thead><tr><th>Timestamp</th><th>Origen</th><th>Destino</th><th>SID</th><th>Mensaje</th><th>Categoría</th><th>Prioridad</th></tr></thead>
+              <tbody><tr><td colspan="7" class="empty-row">Ejecuta una consulta para ver las alertas indexadas.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">firmas</p><h3 class="panel-title">Reglas locales</h3></div>
+              <span class="panel-note">clic para filtrar por SID</span>
+            </div>
+            <div class="rule-chips" id="ruleChips"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">mantenimiento</p><h3 class="panel-title">Estado del índice</h3></div>
+            </div>
+            <dl class="counter-list">
+              <div><dt>Documentos</dt><dd id="indexCount">—</dd></div>
+              <div><dt>Estado</dt><dd id="indexStatusText">—</dd></div>
+              <div><dt>Última consulta</dt><dd id="indexLastQuery">—</dd></div>
+            </dl>
+            <p class="panel-note">El índice reproduce el contrato mínimo de Wazuh Indexer. Vaciar el índice no altera los resultados de la campaña: solo reinicia la copia en línea.</p>
+            <button class="btn btn-danger btn-sm" id="btnResetIndex" type="button">Vaciar índice</button>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ 06 · POLÍTICAS ============ -->
+      <section class="view" id="view-policies" data-view="policies">
+        <div class="view-head">
+          <div>
+            <p class="kicker">trazabilidad</p>
+            <h2>Cada bloqueo tiene una razón y una hora de salida</h2>
+            <p>La política nace de un patrón correlacionado, se aplica con un TTL calculado por riesgo y queda auditada con las alertas que la motivaron.</p>
+          </div>
+          <button class="btn btn-sm" id="btnRefreshPolicies" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> actualizar
+          </button>
+        </div>
+
+        <div class="policy-summary" id="policySummary"></div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><p class="panel-kicker">aplicación</p><h3 class="panel-title">Bloqueos vigentes</h3></div>
+            <span class="count-mark" id="policyActiveCount">0</span>
+          </div>
+          <div class="policy-cards" id="activePolicyCards">
+            <div class="empty-state">Sin bloqueos activos en este instante.</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="table-toolbar">
+            <div class="segmented" id="policyFilter" role="group" aria-label="Filtrar políticas">
+              <button class="active" data-policy="all" type="button">Todas</button>
+              <button data-policy="aplicada" type="button">Aplicadas</button>
+              <button data-policy="expirada" type="button">Expiradas</button>
+              <button data-policy="historico" type="button">Auditoría</button>
+            </div>
+            <span class="toolbar-hint" id="policyCount">—</span>
+          </div>
+          <div class="table-wrap table-tall">
+            <table class="table" id="policyTable">
+              <thead><tr><th>Política</th><th>Origen</th><th>Destino</th><th>Categoría</th><th>Riesgo</th><th>TTL</th><th>Episodio</th><th>Estado</th><th>Hora</th></tr></thead>
+              <tbody><tr><td colspan="9" class="empty-row">Sin políticas registradas todavía.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ 07 · RESULTADOS ============ -->
+      <section class="view" id="view-results" data-view="results">
+        <div class="view-head">
+          <div>
+            <p class="kicker">evaluación pareada</p>
+            <h2>El costo de exigir evidencia</h2>
+            <p>Mismo sensor, mismas capturas, mismos episodios. La diferencia no está en detectar más, sino en decidir mejor.</p>
+          </div>
+          <div class="head-actions">
+            <span class="toolbar-hint" id="evaluationStatus">resultados de la campaña</span>
+            <button class="btn btn-sm" id="btnEvaluate" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> re-evaluar
+            </button>
+          </div>
+        </div>
+
+        <div class="result-highlights" id="resultHighlights"></div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><p class="panel-kicker">comparación</p><h3 class="panel-title">Propuesto frente a reactivo</h3></div>
+            <span class="panel-note">60 episodios · métricas por episodio</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table comparison" id="comparisonTable">
+              <thead><tr><th>Métrica</th><th>Propuesto</th><th>Reactivo</th><th>Diferencia</th><th>Lectura</th></tr></thead>
+              <tbody><tr><td colspan="5" class="empty-row">Cargando resultados…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">volumen</p><h3 class="panel-title">Alertas por episodio</h3></div>
+              <span class="panel-note">media del esquema propuesto</span>
+            </div>
+            <div class="hbars" id="scenarioBars"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">contención</p><h3 class="panel-title">MTTC por escenario</h3></div>
+              <span class="panel-note">segundos hasta el bloqueo</span>
+            </div>
+            <div class="hbars" id="mttcBars"></div>
+          </section>
+        </div>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">clasificación</p><h3 class="panel-title">Matriz de confusión · propuesto</h3></div>
+              <span class="panel-note">100 decisiones agregadas de la campaña</span>
+            </div>
+            <div id="cmProp"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">clasificación</p><h3 class="panel-title">Matriz de confusión · reactivo</h3></div>
+              <span class="panel-note">100 decisiones agregadas de la campaña</span>
+            </div>
+            <div id="cmBase"></div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><p class="panel-kicker">robustez</p><h3 class="panel-title">Sensibilidad de los parámetros</h3></div>
+            <span class="panel-note">una variable por vez, sin recalibrar</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="sensitivityTable">
+              <thead><tr><th>Variante</th><th>Precisión</th><th>Sensibilidad</th><th>F1</th><th>FPR</th><th>MTTC medio</th><th>Políticas / episodio</th></tr></thead>
+              <tbody><tr><td colspan="7" class="empty-row">Cargando análisis de sensibilidad…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="panel-note note-block">El intervalo de consulta es la palanca que gobierna el MTTC; el resto de parámetros mantiene la clasificación en los rangos examinados. La conclusión del artículo es que umbral de alertas y umbral de decisión deben calibrarse en conjunto.</p>
+        </section>
+      </section>
+
+      <!-- ============ 08 · EVIDENCIAS ============ -->
+      <section class="view" id="view-evidence" data-view="evidence">
+        <div class="view-head">
+          <div>
+            <p class="kicker">demostración</p>
+            <h2>La prueba visual del lazo cerrado</h2>
+            <p>El bloqueo real en nftables produce la secuencia 200 → 000 → 200: el servicio responde, deja de responder y vuelve cuando expira el TTL.</p>
+          </div>
+        </div>
+
+        <section class="panel demo-panel">
+          <div class="panel-head">
+            <div><p class="panel-kicker">secuencia observada</p><h3 class="panel-title">Conectividad del atacante hacia el servicio</h3></div>
+            <span class="panel-note" id="demoStamp">—</span>
+          </div>
+          <div class="http-sequence" id="demoSequence"></div>
+          <div class="timeline" id="demoTimeline">
+            <div class="empty-state">Cargando el registro de la demostración…</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><p class="panel-kicker">registro gráfico</p><h3 class="panel-title">Figuras de la campaña</h3></div>
+            <span class="panel-note">clic para ampliar</span>
+          </div>
+          <div class="gallery" id="gallery"></div>
+        </section>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">artefactos</p><h3 class="panel-title">Resultados descargables</h3></div>
+            </div>
+            <div class="table-wrap table-slim">
+              <table class="table" id="artifactsTable">
+                <thead><tr><th>Archivo</th><th>Tipo</th><th>Tamaño</th><th>Modificado</th><th></th></tr></thead>
+                <tbody><tr><td colspan="5" class="empty-row">Cargando inventario…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">auditoría</p><h3 class="panel-title">Últimas políticas registradas</h3></div>
+            </div>
+            <div class="audit-list" id="auditList">
+              <div class="empty-state">Sin registros de auditoría.</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ 09 · CONFIGURACIÓN ============ -->
+      <section class="view" id="view-config" data-view="config">
+        <div class="view-head">
+          <div>
+            <p class="kicker">parámetros congelados</p>
+            <h2>Las decisiones del diseño, a la vista</h2>
+            <p>Los valores se fijaron antes de la campaña y no se ajustaron con los datos de evaluación. La tabla reproduce la Tabla IV del artículo.</p>
+          </div>
+          <span class="panel-note" id="configNote">ventana · umbral · riesgo · TTL</span>
+        </div>
+
+        <div class="param-grid" id="paramGrid"></div>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">decisión</p><h3 class="panel-title">Función de riesgo</h3></div>
+              <span class="panel-note">R = w<sub>s</sub>·S + w<sub>c</sub>·C + w<sub>a</sub>·A</span>
+            </div>
+            <p class="formula">R = <span>0,3</span>·S + <span>0,4</span>·C + <span>0,3</span>·A</p>
+            <div class="weight-bars" id="weightBars"></div>
+            <p class="panel-note note-block">S es la severidad de la alerta, C la confianza de la correlación y A la criticidad del activo de destino. Si R ≥ 0,6 se genera una política; entre 0,4 y 0,6 solo se registra una observación.</p>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">activos</p><h3 class="panel-title">Criticidad y direcciones protegidas</h3></div>
+            </div>
+            <div class="table-wrap table-slim">
+              <table class="table" id="criticalTable">
+                <thead><tr><th>Dirección</th><th>Criticidad</th><th>Papel</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="panel-kicker protected-title">nunca se bloquean</p>
+            <div class="ip-list" id="protectedList"></div>
+          </section>
+        </div>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">correlación</p><h3 class="panel-title">Umbrales por categoría</h3></div>
+            </div>
+            <div class="table-wrap table-slim">
+              <table class="table" id="categoryTable">
+                <thead><tr><th>Categoría</th><th>Alertas mínimas</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="panel-note note-block">La categoría web-application-attack exige dos alertas; el reconocimiento exige cinco. La categoría gobierna el umbral, no la decisión final.</p>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <div><p class="panel-kicker">sensor</p><h3 class="panel-title">Reglas locales de Snort</h3></div>
+              <span class="panel-note">SID 1000001–1000005</span>
+            </div>
+            <div class="table-wrap table-slim">
+              <table class="table" id="rulesTable">
+                <thead><tr><th>SID</th><th>Mensaje</th><th>Clase</th><th>Prioridad</th></tr></thead>
+                <tbody><tr><td colspan="4" class="empty-row">Cargando reglas…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><p class="panel-kicker">despliegue</p><h3 class="panel-title">Piezas del prototipo</h3></div>
+          </div>
+          <div class="stack-grid">
+            <div><strong>Snort 3.13</strong><span>Motor de firmas. Detecta y escribe alertas JSON; no bloquea.</span></div>
+            <div><strong>Índice compatible con Wazuh</strong><span>SQLite con API HTTP. Reproduce <code>/_search</code> e ingesta por lotes.</span></div>
+            <div><strong>Agentes deterministas</strong><span>Correlación y decisión en Python. Reproducibles, explicables y auditables.</span></div>
+            <div><strong>nftables</strong><span>Conjunto con expiración y regla forward. Reversión automática al vencer el TTL.</span></div>
+            <div><strong>Network namespaces</strong><span>Tres redes aisladas sin emuladores pesados: externa, interna y gestión.</span></div>
+            <div><strong>Docker Compose</strong><span>Indexador, agentes, API y esta consola. Un solo comando para reproducir la vista.</span></div>
+          </div>
+        </section>
+      </section>
+
+    </div>
+
+    <footer class="foot">
+      <span>Correlación de alertas IDS/IPS mediante agentes de inteligencia artificial · Universidad Distrital Francisco José de Caldas</span>
+      <span id="footStats">Atalaya · laboratorio</span>
+    </footer>
+  </div>
 </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Vista ampliada de la figura" hidden>
+  <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+  <figure>
+    <img id="lightboxImg" alt="">
+    <figcaption id="lightboxCaption"></figcaption>
+  </figure>
+</div>
+
 <script src="app.js"></script>
 </body>
 </html>

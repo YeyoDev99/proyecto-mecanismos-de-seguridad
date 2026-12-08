@@ -1,0 +1,237 @@
+<h1 class="capitulo salto">13 · Recorrido completo de una alerta</h1>
+
+<p>Este capítulo une todo. Si el profesor pide “sígale el rastro a una alerta desde que se produce hasta que se bloquea”, este es el orden exacto, con el archivo y la línea donde ocurre cada paso.</p>
+
+<ol class="pasos">
+  <li><b>Snort hace match con una firma.</b> Las reglas locales están en <code>lab/config/snort_lab.lua</code>. Por ejemplo, la regla 1000002 detecta un intento de conexión SSH. Snort escribe una alerta JSON; no bloquea. La configuración del sensor está descrita en la Sección IV-C del artículo.</li>
+  <li><b>El recolector normaliza.</b> <code>lab/src/ingest.py</code>, <code>normalizar_linea()</code> línea 25, convierte la alerta cruda en un diccionario con campos comunes: <code>ts</code>, <code>src_ip</code>, <code>dst_ip</code>, <code>sid</code>, <code>msg</code>, <code>categoria</code>, <code>prioridad</code>, <code>severidad</code>. <code>procesar()</code>, línea 63, recorre los archivos y produce los JSONL de <code>lab/data/alerts/</code>.</li>
+  <li><b>El índice guarda.</b> El replay envía las alertas a <code>POST /wazuh-alerts/_doc</code>. El servidor está en <code>lab/src/indexer.py</code>: <code>Handler.do_POST()</code>, línea 118, y <code>Store.add()</code>, línea 49. La base es SQLite; el contrato imita a Wazuh.</li>
+  <li><b>El replay entrega por turnos.</b> <code>lab/src/live_feed.py</code>, <code>correr_episodio()</code>, línea 197, recorre las alertas de un episodio en orden temporal. Cada cinco segundos simulados crea un “tick”, registra las alertas nuevas y las indexa. El intervalo se define en <code>agents.yaml</code> como <code>intervalo_consulta_s: 5</code>.</li>
+  <li><b>El correlacionador agrupa.</b> <code>lab/src/correlacion.py</code>, <code>registrar()</code> línea 28, guarda cada alerta en una cola indexada por la clave <code>(src_ip, dst_ip, categoria)</code>. <code>detectar()</code>, línea 51, poda lo que sale de la ventana de 60 s, compara el tamaño con el umbral de la categoría y calcula la confianza con el volumen y la desviación temporal.</li>
+  <li><b>El decisor calcula el riesgo.</b> <code>lab/src/decision.py</code>, <code>calcular_riesgo()</code> línea 41: <code>0,30 · severidad + 0,40 · confianza + 0,30 · criticidad</code>. Si el riesgo es menor que 0,4, ignora; si está entre 0,4 y 0,6, observa; si supera 0,6 y el activo no está protegido, bloquea. La rama está en <code>evaluar()</code>, línea 57.</li>
+  <li><b>Se genera la política y el TTL.</b> <code>_ttl()</code>, línea 47, interpola entre 600 y 3.600 segundos según el riesgo y multiplica por dos en cada reincidencia del mismo origen, con un tope de 3.600. La política incluye el patrón, las alertas que la motivaron y la hora.</li>
+  <li><b>El evento se publica.</b> <code>correr_episodio()</code> añade el evento <code>politica_aplicada</code> al feed, actualiza <code>state.json</code> y deja la política en <code>politicas_activas</code>. Ese archivo es el que lee la API en <code>state()</code>, <code>api.py</code> línea 132.</li>
+  <li><b>La consola lo muestra.</b> El navegador consulta <code>/api/feed</code> cada segundo. <code>tickFeed()</code>, <code>app.js</code> línea 507, detecta eventos nuevos, los agrega al registro y actualiza los contadores. <code>pintarBloqueos()</code>, línea 355, dibuja la tarjeta del bloqueo.</li>
+  <li><b>El TTL vence y se revierte.</b> Al terminar el episodio, <code>correr_episodio()</code> emite <code>politica_expirada</code> y limpia la lista. En el laboratorio real, el conjunto de nftables retira la dirección al vencer el TTL; el aplicador está en <code>lab/src/aplicador.py</code>, <code>AplicadorNft.aplicar()</code>, línea 59. La política queda en el archivo de auditoría.</li>
+</ol>
+
+<div class="aviso">
+  <b>La frase que resume el recorrido.</b> “Snort ve una firma; el índice guarda la evidencia; el correlacionador exige cinco alertas de la misma clave en sesenta segundos; el decisor pondera severidad, confianza y criticidad; si el riesgo supera 0,6, nftables bloquea con un TTL; al vencer, todo se revierte y queda auditado.”
+</div>
+
+<h1 class="capitulo salto">14 · Mapa de código</h1>
+
+<p>Esta tabla es la respuesta rápida a “¿dónde está eso?”. Las rutas son relativas a la raíz del repositorio. Los números de línea son los de la versión entregada; si el archivo cambia, la función sigue siendo el punto de entrada.</p>
+
+<table class="tabla">
+  <thead><tr><th style="width:27%">Archivo</th><th style="width:38%">Responsabilidad</th><th>Funciones y líneas clave</th></tr></thead>
+  <tr><td><code>frontend/index.html</code></td><td>Estructura de las nueve vistas, barra lateral, barra superior, formularios, tablas y visor.</td><td>Barra lateral 32–68; barra superior 70–111; vistas 116–830; visor 838–843.</td></tr>
+  <tr><td><code>frontend/app.js</code></td><td>Toda la lógica del cliente: enrutamiento, polling, renderizado, filtros, comandos y visor.</td><td><code>go</code> 180; <code>renderView</code> 189; <code>tickEstado</code> 238; <code>pintarEstado</code> 249; <code>pintarBloqueos</code> 355; <code>tickFeed</code> 507; <code>enviarComando</code> 610; <code>prepararControles</code> 619; <code>pintarKpis</code> 710; <code>renderMatrix</code> 725; <code>renderEpisodes</code> 889; <code>cargarDetalle</code> 932; <code>buscarIndice</code> 1045; <code>pintarPoliticas</code> 1147; <code>renderResults</code> 1282; <code>pintarDemo</code> 1461; <code>pintarConfig</code> 1627.</td></tr>
+  <tr><td><code>frontend/styles.css</code></td><td>Sistema visual: variables, retícula, paneles, tabla, topología, visor y puntos de quiebre.</td><td>Rail 113; topbar 296; vistas 510; hero 529; métricas 675; paneles 726; topología 1057; visor 1982; responsive 2209–2370.</td></tr>
+  <tr><td><code>frontend/nginx.conf</code></td><td>Sirve la consola y redirige <code>/api/</code> al servicio <code>api</code>.</td><td><code>location /api/</code>; <code>location /</code>; gzip.</td></tr>
+  <tr><td><code>lab/src/api.py</code></td><td>API HTTP que lee el feed y los resultados y los publica en JSON; también recibe comandos y evaluaciones.</td><td><code>Api</code> 52; <code>episodios</code> 59; <code>metricas</code> 66; <code>config</code> 112; <code>feed_eventos</code> 122; <code>state</code> 132; <code>politicas</code> 148; <code>indexer_buscar</code> 184; <code>reglas</code> 217; <code>topologia</code> 301; <code>Handler</code> 323; rutas GET 354; <code>_control</code> 419.</td></tr>
+  <tr><td><code>lab/src/live_feed.py</code></td><td>Replay de los 60 episodios, escritura de eventos y estado, consumo de comandos.</td><td><code>Feed</code> 42; <code>evento</code> 77; <code>cargar_episodios</code> 120; <code>Indexador</code> 158; <code>correr_episodio</code> 197; <code>main</code> 367; <code>procesar_comandos</code> 397.</td></tr>
+  <tr><td><code>lab/src/indexer.py</code></td><td>Índice SQLite con contrato mínimo de Wazuh: ingesta, búsqueda por rango, salud y reset.</td><td><code>Store</code> 42; <code>add</code> 49; <code>search</code> 83; <code>count</code> 93; <code>reset</code> 97; <code>Handler</code> 103; POST 118; GET 141.</td></tr>
+  <tr><td><code>lab/src/correlacion.py</code></td><td>Agente de correlación temporal por clave y ventana.</td><td><code>AgenteCorrelacion</code> 11; <code>registrar</code> 28; <code>_podar</code> 31; <code>_sigue_bloqueado</code> 42; <code>detectar</code> 51.</td></tr>
+  <tr><td><code>lab/src/decision.py</code></td><td>Agente de decisión: riesgo, umbrales, TTL y política.</td><td><code>AgenteDecision</code> 9; <code>_activo</code> 38; <code>calcular_riesgo</code> 41; <code>_ttl</code> 47; <code>evaluar</code> 57.</td></tr>
+  <tr><td><code>lab/src/conector.py</code></td><td>Conector al índice: consulta por ventana o desde archivo.</td><td><code>ConectorIndice</code> 14; <code>consultar</code> 43; <code>ConectorArchivo</code> 66.</td></tr>
+  <tr><td><code>lab/src/aplicador.py</code></td><td>Aplicación de políticas en nftables con expiración; versión nula para pruebas.</td><td><code>AplicadorNft</code> 14; <code>configurar</code> 34; <code>aplicar</code> 59; <code>limpiar</code> 80; <code>AplicadorNulo</code> 92.</td></tr>
+  <tr><td><code>lab/src/evaluate.py</code></td><td>Agregación de métricas, tablas LaTeX y figuras de la campaña.</td><td><code>agregar</code> 28; <code>agregar_por_escenario</code> 58; <code>tabla_latex</code> 85; <code>figuras</code> 132; <code>main</code> 178.</td></tr>
+  <tr><td><code>lab/src/replay.py</code></td><td>Simulación de los esquemas reactivo y propuesto por episodio.</td><td><code>_politica_base</code> 12; <code>simular_baseline</code> 26; <code>simular_propuesto</code> 47; <code>evaluar_episodio</code> 112.</td></tr>
+  <tr><td><code>lab/src/ingest.py</code></td><td>Normalización de alertas crudas y carga de episodios.</td><td><code>normalizar_linea</code> 25; <code>procesar</code> 63; <code>cargar_alertas</code> 80; <code>cargar_metas</code> 93.</td></tr>
+  <tr><td><code>lab/src/config.py</code></td><td>Carga de <code>agents.yaml</code> con valores por defecto.</td><td><code>cargar_config</code> 11.</td></tr>
+  <tr><td><code>lab/config/agents.yaml</code></td><td>Parámetros congelados de los agentes.</td><td>Ventana, umbrales, pesos, TTL, criticidad, protegidas y umbrales por categoría.</td></tr>
+  <tr><td><code>docker-compose.yml</code></td><td>Define los cuatro servicios, la red y los volúmenes.</td><td><code>indexer</code>; <code>agentes</code>; <code>api</code>; <code>frontend</code>; volúmenes <code>feed</code> e <code>indexer-data</code>.</td></tr>
+  <tr><td><code>docker/Dockerfile</code></td><td>Imagen común de Python para indexador, agentes y API.</td><td>Instala dependencias y copia <code>lab/</code>.</td></tr>
+  <tr><td><code>frontend/Dockerfile</code></td><td>Imagen nginx que sirve la consola y sus assets.</td><td>Copia <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>nginx.conf</code> y <code>assets/</code>.</td></tr>
+  <tr><td><code>lab/scripts/sensibilidad.py</code></td><td>Recalcula la campaña con variantes de un parámetro.</td><td>Genera <code>lab/results/sensibilidad.csv</code> y <code>.json</code>.</td></tr>
+  <tr><td><code>lab/scripts/figuras_extra.py</code></td><td>Genera las figuras y capturas usadas en el artículo y la galería.</td><td>Produce los PNG de <code>frontend/assets/evidence/</code>.</td></tr>
+</table>
+
+<h1 class="capitulo salto">15 · Relación con el artículo</h1>
+
+<p>La consola no es un adorno: cada vista muestra una parte del artículo. Esta tabla permite responder “¿dónde está esto en el documento?” sin buscar a ciegas.</p>
+
+<table class="tabla">
+  <thead><tr><th style="width:17%">Vista</th><th style="width:31%">Qué muestra</th><th style="width:22%">Sección del artículo</th><th>Tabla o figura</th></tr></thead>
+  <tr><td>01 Perspectiva general</td><td>Tesis, KPIs, corrida actual, actividad y escenarios.</td><td>Introducción; Sección V-B</td><td>Tabla VI; Figs. 2 y 5</td></tr>
+  <tr><td>02 Monitor en vivo</td><td>Eventos cronológicos del lazo.</td><td>Sección IV-D; Sección V-E</td><td>Algorithm 1; Figs. 10 y 11</td></tr>
+  <tr><td>03 Topología</td><td>Tres redes, gateway y recorrido de una alerta.</td><td>Sección IV-A; Sección IV-B</td><td>Fig. 2; Tabla III</td></tr>
+  <tr><td>04 Episodios</td><td>60 episodios pareados, filtros y detalle de alertas.</td><td>Sección III-C; Sección V-B</td><td>Tabla II; Tabla V</td></tr>
+  <tr><td>05 Índice</td><td>Consulta directa al índice compatible con Wazuh.</td><td>Sección IV-C; Sección V-C</td><td>Fig. 9; Tabla VII</td></tr>
+  <tr><td>06 Políticas</td><td>Bloqueos vigentes, expirados y auditoría.</td><td>Sección IV-E</td><td>Fig. 11; Tabla VI</td></tr>
+  <tr><td>07 Resultados</td><td>Comparación, matrices, barras y sensibilidad.</td><td>Sección V-B; Sección V-D</td><td>Tablas VI y VIII; Figs. 5, 6 y 7</td></tr>
+  <tr><td>08 Evidencias</td><td>Demostración real, figuras, artefactos y visor.</td><td>Sección V-C; Sección V-E</td><td>Figs. 8, 9, 10 y 11</td></tr>
+  <tr><td>09 Configuración</td><td>Parámetros, pesos, activos, reglas y piezas.</td><td>Sección III-D; Sección IV-D</td><td>Tabla IV; Tabla VII</td></tr>
+</table>
+
+<div class="aviso">
+  <b>Qué responder si preguntan por la originalidad.</b> La contribución no es un modelo nuevo de detección ni un LLM. Es el eslabón intermedio: un mecanismo determinista que convierte alertas ya producidas en evidencia temporal, decide con riesgo explícito y genera una política reversible y auditable. La Tabla I del artículo muestra que los trabajos revisados cubren detección o respuesta, pero no ese eslabón completo.
+</div>
+
+<h1 class="capitulo salto">16 · Guion de demostración</h1>
+
+<p>Este guion está pensado para 12 minutos. Si dispone de menos, recorte las vistas 03 y 09; si dispone de más, deténgase en las matrices y en la sensibilidad. Antes de empezar, verifique que <code>docker compose ps</code> muestra los cuatro servicios y que <code>http://localhost:8080</code> abre.</p>
+
+<table class="tabla">
+  <thead><tr><th style="width:12%">Minuto</th><th style="width:24%">Qué hace</th><th>Qué dice</th></tr></thead>
+  <tr><td>0:00</td><td>Abra la vista 01. Deje el replay corriendo.</td><td>“Esta es Atalaya. El problema es que una alerta no es un ataque: Snort produce ruido y bloquear cada alerta castiga al cliente legítimo. Aquí hay dos agentes entre la detección y la respuesta.”</td></tr>
+  <tr><td>1:00</td><td>Señale los tres KPIs y la tarjeta de corrida actual.</td><td>“Precisión 1,000 frente a 0,400; FPR 0,000 frente a 1,000; MTTC 3,35 s frente a 0,20 s. Ganamos precisión y pagamos con tiempo. Ese es el intercambio.”</td></tr>
+  <tr><td>2:30</td><td>Vaya a Topología (03).</td><td>“El atacante y el cliente están en la red externa; el gateway inspecciona con Snort y aplica con nftables; el índice y los agentes viven en gestión. El sensor no bloquea: la decisión ocurre en el gateway.”</td></tr>
+  <tr><td>3:30</td><td>Vaya a Monitor (02). Elija el filtro “Patrones”.</td><td>“Cada patrón es una clave origen–destino–categoría que superó el umbral en 60 segundos. La confianza depende del volumen y de la dispersión temporal.”</td></tr>
+  <tr><td>5:00</td><td>Abra “Ejecutar escenario”, elija Fuerza bruta SSH. Baje la velocidad a 5×.</td><td>“Encolo un escenario para no esperar la secuencia. Bajo la velocidad para que se vea el lazo: alertas, patrón, decisión y bloqueo.”</td></tr>
+  <tr><td>6:30</td><td>Espere el bloqueo. Pause el replay cuando aparezca la tarjeta.</td><td>“Aquí está la política: origen, destino, riesgo, TTL y episodio. El TTL no es fijo: depende del riesgo y de las reincidencias. Al vencer, se revierte solo.”</td></tr>
+  <tr><td>7:30</td><td>Vaya a Políticas (06). Muestre vigentes, aplicadas y expiradas.</td><td>“Toda decisión queda auditada. La tabla permite ver qué se bloqueó, por qué y durante cuánto tiempo. No hay bloqueos permanentes.”</td></tr>
+  <tr><td>8:30</td><td>Vaya a Índice (05). Consulte SID 1000002.</td><td>“El índice reproduce el contrato de Wazuh. Estas son las alertas normalizadas que ve el conector, no las alertas crudas de Snort.”</td></tr>
+  <tr><td>9:30</td><td>Vaya a Resultados (07). Recorra titulares, tabla y matrices.</td><td>“El reactivo bloquea al cliente legítimo en los 60 episodios; el propuesto, en ninguno. La sensibilidad muestra que el resultado no depende de un parámetro afortunado.”</td></tr>
+  <tr><td>11:00</td><td>Vaya a Evidencias (08). Muestre la secuencia 200 → 000 → 200.</td><td>“Esto es la demostración real: antes llegaba, con la política dejó de llegar, al vencer el TTL volvió. El lazo se cerró y se revirtió.”</td></tr>
+  <tr><td>11:45</td><td>Cierre en Configuración (09) o vuelva a la vista 01.</td><td>“Todo se reproduce con docker compose. Los parámetros están congelados en agents.yaml y el código es determinista y auditable.”</td></tr>
+</table>
+
+<h2>Plan de respaldo</h2>
+<ul>
+  <li>Si Docker no arranca, abra esta guía en el capítulo 10 y explique los resultados con las capturas; los archivos de <code>lab/results/</code> siguen en el repositorio.</li>
+  <li>Si el replay está en pausa, pulse “Reanudar” o ejecute “Todos los episodios”.</li>
+  <li>Si una vista aparece vacía, recargue con Ctrl+F5 y espere un ciclo de polling; el índice y el feed se llenan durante la corrida.</li>
+  <li>Si el profesor pide un caso concreto, use Episodios y el botón “ejecutar” de la fila; no dependa de la secuencia.</li>
+</ul>
+
+<h1 class="capitulo salto">17 · Preguntas del profesor</h1>
+
+<p>Respuestas cortas, con la ubicación exacta para ampliar. Si no recuerda una cifra, vuelva a la vista 07; si no recuerda una función, use el mapa del capítulo 14.</p>
+
+<p class="pregunta">1. ¿Qué problema resuelve el proyecto?</p>
+<p class="respuesta">El esquema reactivo bloquea la primera alerta y castiga al cliente legítimo. El proyecto exige evidencia temporal antes de bloquear: correlaciona alertas de la misma clave en 60 segundos y decide con un riesgo explícito. Resultado: precisión 1,000 y FPR 0,000, a cambio de 3,35 s de MTTC.</p>
+
+<p class="pregunta">2. ¿Por qué son 60 episodios?</p>
+<p class="respuesta">Seis escenarios (reconocimiento, SSH, HTTP, SQL, benigno y ruido) por diez repeticiones. Cuarenta son ataques y veinte benignos. Cada episodio es una captura independiente; las mismas capturas se evalúan con los dos esquemas. Está en la Tabla II y en <code>lab/data/</code>.</p>
+
+<p class="pregunta">3. ¿Qué es un episodio?</p>
+<p class="respuesta">Una unidad experimental: una captura de tráfico con una etiqueta (ataque o benigno), un escenario y un número de repetición. Contiene las alertas crudas de esa captura. La evaluación se hace por episodio, no por alerta, porque la decisión de bloquear afecta a todo el episodio.</p>
+
+<p class="pregunta">4. ¿Qué diferencia hay entre precisión, sensibilidad y FPR?</p>
+<p class="respuesta">Precisión mide cuántos bloqueos son correctos; sensibilidad, cuántos ataques se contienen; FPR, cuántos benignos se bloquean por error. El propuesto tiene precisión 1,000, sensibilidad 1,000 y FPR 0,000. El reactivo tiene sensibilidad 1,000 pero precisión 0,400 y FPR 1,000 porque bloquea todo.</p>
+
+<p class="pregunta">5. Si el reactivo es más rápido, ¿no es mejor?</p>
+<p class="respuesta">Es más rápido porque no delibera, y esa misma prisa produce 60 falsos positivos. En un entorno real, bloquear al cliente legítimo es un incidente de disponibilidad. El proyecto acepta 3,35 s para eliminar ese costo; el MTTC sigue acotado por la ventana y el intervalo de consulta.</p>
+
+<p class="pregunta">6. ¿Por qué la ventana es de 60 segundos y el umbral de 5?</p>
+<p class="respuesta">Son parámetros congelados antes de la campaña, derivados del análisis de las alertas. El cliente legítimo produce cuatro alertas por episodio; el atacante supera las cinco. La ventana de 60 s agrupa la ráfaga sin mezclar eventos alejados. La justificación está en la Sección III-D y en la Tabla IV.</p>
+
+<p class="pregunta">7. ¿Cómo se calcula la confianza?</p>
+<p class="respuesta">En <code>correlacion.py</code>, <code>detectar()</code>, líneas 68–72: se toma el número de alertas dividido por la referencia (10) y se multiplica por la dispersión temporal, que es 1 menos la desviación estándar normalizada por la ventana. Más alertas y más concentración producen más confianza.</p>
+
+<p class="pregunta">8. ¿Cómo se calcula el riesgo?</p>
+<p class="respuesta">En <code>decision.py</code>, <code>calcular_riesgo()</code>, línea 41: 0,30 por la severidad máxima del patrón, 0,40 por la confianza y 0,30 por la criticidad del activo destino. El resultado se acota entre 0 y 1 y se redondea a cuatro decimales.</p>
+
+<p class="pregunta">9. ¿Qué pasa si el riesgo es intermedio?</p>
+<p class="respuesta">Si está entre 0,4 y 0,6, el agente emite una observación: registra el patrón pero no bloquea. Si es menor que 0,4, lo ignora. Si supera 0,6 y el activo no está protegido, bloquea. Esas tres ramas están en <code>evaluar()</code>, líneas 59–64.</p>
+
+<p class="pregunta">10. ¿De qué depende el TTL?</p>
+<p class="respuesta">De la base (600 s), el máximo (3.600 s), el riesgo y las reincidencias. La fórmula interpola entre base y máximo según qué tan por encima del umbral está el riesgo, y multiplica por dos en cada reincidencia del mismo origen, con tope en el máximo. Está en <code>_ttl()</code>, línea 47.</p>
+
+<p class="pregunta">11. ¿Por qué hay direcciones protegidas?</p>
+<p class="respuesta">Para evitar bloquear infraestructura crítica: gateways, host de gestión y servidor de gestión. Si el origen o el destino están en la lista, el agente no bloquea aunque el riesgo sea alto. Está en <code>agents.yaml</code>, clave <code>protegidas</code>, y se aplica en <code>evaluar()</code>, línea 63.</p>
+
+<p class="pregunta">12. ¿Esto es realmente inteligencia artificial?</p>
+<p class="respuesta">Son agentes deterministas, no modelos generativos. Perciben alertas, mantienen estado, calculan confianza y riesgo, y actúan. Es una IA simbólica y explicable: cada decisión se puede reconstruir con los pesos y los umbrales. La elección es deliberada para que sea auditable y reproducible.</p>
+
+<p class="pregunta">13. ¿Por qué no usaron un LLM?</p>
+<p class="respuesta">Porque el objetivo es un mecanismo defendible y reproducible, no una demostración de lenguaje. Un LLM añadiría latencia, costo y variabilidad, y haría difícil explicar por qué se bloqueó una IP. El artículo discute los trabajos con LLM en la Sección II y justifica el eslabón determinista.</p>
+
+<p class="pregunta">14. ¿Cómo se mide el MTTC?</p>
+<p class="respuesta">Es el tiempo entre la primera alerta del patrón y la aplicación de la política, medido en la simulación por episodio. Se agrega con media, mediana y máximo. El propuesto tiene 3,35 s de media, 3,70 s de mediana y 5,34 s de máximo; el reactivo, 0,20 s porque bloquea en la primera alerta.</p>
+
+<p class="pregunta">15. ¿Por qué el índice es compatible con Wazuh?</p>
+<p class="respuesta">Para no acoplar el prototipo a una implementación concreta y para demostrar que el flujo funciona con un contrato de la industria. El índice reproduce las rutas mínimas de ingesta, búsqueda y salud. Está en <code>indexer.py</code> y se verifica en la Sección V-C y la Fig. 9.</p>
+
+<p class="pregunta">16. ¿Dónde están los datos de la campaña?</p>
+<p class="respuesta">Las alertas crudas y normalizadas están en <code>lab/data/</code>; los resultados en <code>lab/results/</code> (<code>episodios.csv</code>, <code>resumen.json</code>, <code>sensibilidad.csv</code>, <code>live_policies.jsonl</code>). La consola los lee por la API; no están escritos a mano en el HTML.</p>
+
+<p class="pregunta">17. ¿Qué pasa si cambio un parámetro?</p>
+<p class="respuesta">Debe editar <code>lab/config/agents.yaml</code> y reconstruir los servicios. Cambiar la ventana, el umbral o los pesos cambia la correlación y la decisión. Para medir el efecto sin romper la campaña, use el análisis de sensibilidad de <code>lab/scripts/sensibilidad.py</code>, que varía un parámetro a la vez.</p>
+
+<p class="pregunta">18. ¿Cómo se agrega una regla de Snort?</p>
+<p class="respuesta">Se añade a <code>lab/config/snort_lab.lua</code> con un SID único, un mensaje, una clasificación y una prioridad. El recolector la normaliza y el índice la guarda; la vista de Configuración la muestra porque lee el archivo con <code>api.reglas()</code>. Si la categoría es nueva, añada su umbral en <code>agents.yaml</code>.</p>
+
+<p class="pregunta">19. ¿Qué hace exactamente “Reiniciar feed”?</p>
+<p class="respuesta">Envía el comando <code>{t:"reiniciar"}</code>, borra el registro visible y reinicia los contadores del estado. Vuelve a empezar la secuencia de 60 episodios. No borra el índice ni los resultados de la campaña; para eso está “Vaciar índice” o <code>docker compose down -v</code>.</p>
+
+<p class="pregunta">20. ¿Por qué el contador de alertas de la corrida no coincide con 3.562?</p>
+<p class="respuesta">Porque 3.562 es el total de la campaña completa y el contador de la corrida cuenta solo lo que el replay ha procesado desde que arrancó. Además, el replay puede repetir episodios en varios ciclos. Las métricas de la vista 07 siempre se refieren a la campaña congelada, no al contador vivo.</p>
+
+<p class="pregunta">21. ¿Qué limitaciones tiene?</p>
+<p class="respuesta">El corpus es de laboratorio y los escenarios son controlados; el umbral de cinco tiene un margen de una alerta sobre el cliente legítimo; la confianza depende de la calidad de las marcas temporales; el índice es una imitación mínima de Wazuh; y el bloqueo se limita a IPv4. La Sección V-F discute estas amenazas a la validez.</p>
+
+<p class="pregunta">22. ¿Cómo se podría evadir el mecanismo?</p>
+<p class="respuesta">Distribuyendo el ataque entre varias IPs o claves para no superar el umbral, espaciando las alertas más allá de 60 s, falsificando el origen o atacando el índice. El artículo reconoce estas amenazas; una extensión natural es correlacionar por subred o por identidad de servicio, no solo por IP.</p>
+
+<p class="pregunta">23. ¿Qué pasaría en una red real?</p>
+<p class="respuesta">El mecanismo está pensado para un gateway con Snort y nftables. En producción habría que integrar el sensor real, gestionar alta disponibilidad del índice, definir ventanas de mantenimiento y añadir autenticación a la API. El prototipo demuestra el lazo; la ingeniería de producción es trabajo posterior.</p>
+
+<p class="pregunta">24. ¿Cuál es la contribución original frente a los trabajos relacionados?</p>
+<p class="respuesta">El eslabón intermedio completo: correlación temporal, decisión con riesgo explícito, política con TTL y auditoría, sobre herramientas de industria. La Tabla I muestra que los trabajos revisados cubren detección o respuesta por separado, pero no ese lazo completo y reversible.</p>
+
+<p class="pregunta">25. ¿Puede mostrarme el código de la decisión?</p>
+<p class="respuesta">Abra <code>lab/src/decision.py</code> en la línea 41 para el riesgo, 47 para el TTL y 57 para la decisión. La correlación está en <code>lab/src/correlacion.py</code>, línea 51. La aplicación en nftables está en <code>lab/src/aplicador.py</code>, línea 59. Todo el flujo se recorre en el capítulo 13 de esta guía.</p>
+
+<h1 class="capitulo salto">18 · Problemas frecuentes</h1>
+
+<table class="tabla">
+  <thead><tr><th style="width:26%">Síntoma</th><th style="width:34%">Causa probable</th><th>Solución</th></tr></thead>
+  <tr><td>La página no carga en 8080</td><td>El servicio frontend no está arriba o el puerto está ocupado.</td><td><code>docker compose ps</code>; revise el puerto en <code>docker-compose.yml</code>; <code>docker compose logs frontend</code>.</td></tr>
+  <tr><td>“Sin conexión” en la barra lateral</td><td>La API no responde o el feed está caído.</td><td><code>docker compose logs api</code> y <code>docker compose logs agentes</code>; reinicie con <code>docker compose up -d</code>.</td></tr>
+  <tr><td>El índice está vacío</td><td>El replay acaba de reiniciarse o el índice se vació.</td><td>Espere un ciclo; ejecute un escenario; compruebe <code>/api/indexer</code>.</td></tr>
+  <tr><td>Las políticas activas desaparecen</td><td>El TTL venció o el episodio terminó.</td><td>Pause el replay durante el bloqueo; use “Aplicadas” para ver el histórico.</td></tr>
+  <tr><td>La tabla de auditoría está vacía</td><td><code>live_policies.jsonl</code> no tiene registros en esta instalación.</td><td>Use la tabla de políticas del feed; el archivo histórico se llena en la corrida real del laboratorio.</td></tr>
+  <tr><td>Los cambios de código no se ven</td><td>El frontend se sirve desde una imagen reconstruida.</td><td><code>docker compose up --build -d frontend</code> y Ctrl+F5.</td></tr>
+  <tr><td>El replay no avanza</td><td>Está en pausa o la velocidad es muy baja.</td><td>Pulse “Reanudar”; suba la velocidad a 25×.</td></tr>
+  <tr><td>El puerto 8080 está ocupado</td><td>Otro proceso o contenedor lo usa.</td><td>Cambie la publicación a 8090:80 y abra 8090.</td></tr>
+  <tr><td>Quiero partir de cero</td><td>Quedaron volúmenes con datos.</td><td><code>docker compose down -v</code> y luego <code>docker compose up --build -d</code>.</td></tr>
+</table>
+
+<h2>Comandos de diagnóstico</h2>
+<pre>docker compose ps
+docker compose logs --tail=80 agentes
+docker compose logs --tail=80 api
+curl http://localhost:8080/api/health
+curl http://localhost:8080/api/state
+curl http://localhost:8080/api/policies
+curl http://localhost:8080/api/indexer</pre>
+
+<h1 class="capitulo salto">19 · Apéndice: la API que consume la consola</h1>
+
+<p>Todas las rutas se publican bajo el mismo origen (<code>http://localhost:8080</code>) porque nginx redirige <code>/api/</code> al servicio <code>api</code>. Las funciones indicadas están en <code>lab/src/api.py</code>.</p>
+
+<table class="tabla">
+  <thead><tr><th style="width:24%">Ruta</th><th style="width:8%">Método</th><th style="width:28%">Función</th><th>Qué devuelve</th></tr></thead>
+  <tr><td><code>/api/health</code></td><td>GET</td><td><code>state()</code>, línea 132</td><td>Estado resumido y señal de vida.</td></tr>
+  <tr><td><code>/api/state</code></td><td>GET</td><td><code>state()</code>, 132</td><td>Corrida, pausa, episodio, contadores, políticas activas y velocidad.</td></tr>
+  <tr><td><code>/api/metrics</code></td><td>GET</td><td><code>metricas()</code>, 66</td><td>Resumen agregado, por escenario y lista de episodios.</td></tr>
+  <tr><td><code>/api/episodes</code></td><td>GET</td><td><code>episodios_disponibles()</code>, 84</td><td>Episodios disponibles para el replay.</td></tr>
+  <tr><td><code>/api/alerts?episode=</code></td><td>GET</td><td><code>alertas_episodio()</code>, 71</td><td>Alertas crudas de un episodio.</td></tr>
+  <tr><td><code>/api/feed?limit=</code></td><td>GET</td><td><code>feed_eventos()</code>, 122</td><td>Últimos eventos del replay.</td></tr>
+  <tr><td><code>/api/policies</code></td><td>GET</td><td><code>politicas()</code>, 148</td><td>Aplicadas, expiradas e histórico de auditoría.</td></tr>
+  <tr><td><code>/api/config</code></td><td>GET</td><td><code>config()</code>, 112</td><td>Contenido de <code>agents.yaml</code>.</td></tr>
+  <tr><td><code>/api/rules</code></td><td>GET</td><td><code>reglas()</code>, 217</td><td>Reglas locales de Snort parseadas.</td></tr>
+  <tr><td><code>/api/topology</code></td><td>GET</td><td><code>topologia()</code>, 301</td><td>Nodos y segmentos del laboratorio.</td></tr>
+  <tr><td><code>/api/indexer</code></td><td>GET</td><td><code>indexer_estado()</code>, 166</td><td>Salud y número de documentos del índice.</td></tr>
+  <tr><td><code>/api/indexer/search</code></td><td>GET</td><td><code>indexer_buscar()</code>, 184</td><td>Búsqueda por origen, SID, categoría o texto.</td></tr>
+  <tr><td><code>/api/sensitivity</code></td><td>GET</td><td><code>sensibilidad()</code>, 253</td><td>Variantes del análisis de sensibilidad.</td></tr>
+  <tr><td><code>/api/live-demo</code></td><td>GET</td><td><code>live_demo()</code>, 256</td><td>Eventos de la demostración real.</td></tr>
+  <tr><td><code>/api/artifacts</code></td><td>GET</td><td><code>artefactos()</code>, 259</td><td>Lista de artefactos descargables.</td></tr>
+  <tr><td><code>/api/artifact?name=</code></td><td>GET</td><td><code>artefacto()</code>, 284</td><td>Archivo solicitado, con su tipo.</td></tr>
+  <tr><td><code>/api/control</code></td><td>POST</td><td><code>_control()</code>, 419</td><td>Escribe un comando en <code>commands.jsonl</code>.</td></tr>
+  <tr><td><code>/api/evaluate</code></td><td>POST</td><td><code>_evaluate()</code>, 433</td><td>Lanza la re-evaluación en segundo plano.</td></tr>
+  <tr><td><code>/api/indexer/reset</code></td><td>POST</td><td><code>indexer_reset()</code>, 174</td><td>Vacía el índice.</td></tr>
+</table>
+
+<div class="aviso">
+  <b>Comandos de control.</b> El cuerpo de <code>POST /api/control</code> usa un campo <code>t</code>: <code>{"t":"pausa","v":true}</code>, <code>{"t":"velocidad","v":25}</code>, <code>{"t":"escenario","s":"ssh_brute"}</code>, <code>{"t":"episodio","id":"ssh_brute-r3"}</code>, <code>{"t":"todos"}</code> o <code>{"t":"reiniciar"}</code>. La lista de escenarios válidos es <code>recon</code>, <code>ssh_brute</code>, <code>http_brute</code>, <code>sqli</code>, <code>benign</code> y <code>noise</code>.
+</div>
+
+<h2>Cierre</h2>
+<p>La consola cuenta una historia sencilla: detectar no es decidir, y decidir no es bloquear para siempre. Atalaya muestra el lazo completo, lo hace reversible y deja evidencia. Si el profesor le pide que use la aplicación, empiece por la vista 01, siga el guion del capítulo 16 y tenga a mano el mapa de código del capítulo 14. Si le pide que explique una línea, el capítulo 13 la sitúa en el recorrido y el capítulo 14 le dice en qué archivo está.</p>
+
+</body>
+</html>

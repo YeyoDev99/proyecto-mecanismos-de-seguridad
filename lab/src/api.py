@@ -12,11 +12,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import mimetypes
 import os
 import re
 import subprocess
 import threading
 import urllib.request
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -84,14 +86,25 @@ class Api:
         meta_dir = self.lab / "data" / "meta"
         for p in sorted(meta_dir.glob("*.json")):
             meta = _leer_json(p, {})
+            episode_id = meta.get("id", p.stem)
+            n_alertas = 0
+            ruta_alertas = self.lab / "data" / "alerts" / f"{episode_id}.jsonl"
+            try:
+                with open(ruta_alertas, "rb") as fh:
+                    n_alertas = sum(1 for _ in fh)
+            except OSError:
+                pass
             out.append(
                 {
-                    "id": meta.get("id", p.stem),
+                    "id": episode_id,
                     "scenario": meta.get("scenario"),
                     "label": meta.get("label"),
                     "rep": meta.get("rep"),
                     "attacker_ip": meta.get("attacker_ip"),
                     "benign_ips": meta.get("benign_ips") or [],
+                    "n_alertas": n_alertas,
+                    "paquetes": meta.get("paquetes"),
+                    "alertas_crudas": meta.get("alertas_crudas"),
                 }
             )
         return out
@@ -117,7 +130,20 @@ class Api:
         return eventos
 
     def state(self) -> dict:
-        return _leer_json(self.feed / "state.json", {"corriendo": False})
+        estado = _leer_json(self.feed / "state.json", None)
+        if not isinstance(estado, dict):
+            estado = {}
+        estado.setdefault("corriendo", False)
+        estado.setdefault("pausa", False)
+        estado.setdefault("velocidad", 25)
+        estado.setdefault("politicas_activas", [])
+        estado.setdefault("alertas_vistas", 0)
+        estado.setdefault("alertas_indexadas", 0)
+        estado.setdefault("patrones", 0)
+        estado.setdefault("politicas", 0)
+        estado.setdefault("observaciones", 0)
+        estado.setdefault("escenarios", {})
+        return estado
 
     def politicas(self) -> dict:
         """Políticas aplicadas/expiradas vistas en el feed + registro histórico."""
@@ -188,6 +214,90 @@ class Api:
         return {"ok": True, "total": payload.get("hits", {}).get("total", {}).get("value", len(hits)),
                 "devueltas": len(out), "hits": out}
 
+    def reglas(self) -> list[dict]:
+        """Catálogo de reglas locales de Snort (SID, firma y clasificación)."""
+        ruta = self.lab / "config" / "rules" / "local.rules"
+        try:
+            texto = ruta.read_text(encoding="utf-8")
+        except OSError:
+            return []
+        reglas = []
+        patron = re.compile(
+            r"alert\s+(\w+)\s+(.+?)\s*\(\s*(.*?)\s*\)", re.S | re.I
+        )
+        for proto, cabecera, cuerpo in patron.findall(texto):
+            def campo(nombre: str, defecto: str = "") -> str:
+                m = re.search(nombre + r":\s*\"?([^;\"\n]+)\"?", cuerpo, re.I)
+                return m.group(1).strip() if m else defecto
+
+            def numero(nombre: str) -> int | None:
+                valor = campo(nombre)
+                return int(valor) if valor.isdigit() else None
+
+            reglas.append(
+                {
+                    "proto": proto.upper(),
+                    "direccion": " ".join(cabecera.split()),
+                    "msg": campo("msg"),
+                    "classtype": campo("classtype"),
+                    "priority": numero("priority"),
+                    "sid": numero("sid"),
+                    "rev": numero("rev"),
+                    "flow": campo("flow"),
+                    "flags": campo("flags"),
+                    "content": campo("content"),
+                }
+            )
+        return sorted(reglas, key=lambda r: (r.get("sid") or 0))
+
+    def sensibilidad(self) -> dict:
+        return _leer_json(self.lab / "results" / "sensibilidad.json", {})
+
+    def live_demo(self) -> list[dict]:
+        return _leer_json(self.lab / "results" / "live_demo.json", [])
+
+    def artefactos(self) -> list[dict]:
+        """Inventario de resultados descargables que produce el laboratorio."""
+        base = self.lab / "results"
+        out = []
+        try:
+            rutas = sorted(p for p in base.iterdir() if p.is_file())
+        except OSError:
+            return out
+        for p in rutas:
+            try:
+                st = p.stat()
+            except OSError:
+                continue
+            out.append(
+                {
+                    "nombre": p.name,
+                    "bytes": st.st_size,
+                    "modificado": datetime.fromtimestamp(
+                        st.st_mtime, tz=timezone.utc
+                    ).isoformat(),
+                    "tipo": p.suffix.lstrip(".").lower(),
+                }
+            )
+        return out
+
+    def artefacto(self, nombre: str):
+        nombre = Path(str(nombre)).name
+        if not _ID_OK.match(nombre):
+            return None
+        base = (self.lab / "results").resolve()
+        ruta = (base / nombre).resolve()
+        if base not in ruta.parents:
+            return None
+        try:
+            data = ruta.read_bytes()
+        except OSError:
+            return None
+        ctype = mimetypes.guess_type(nombre)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or nombre.endswith(".jsonl"):
+            ctype += "; charset=utf-8"
+        return data, ctype
+
     def topologia(self) -> dict:
         return {
             "nodos": [
@@ -214,14 +324,32 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "DashboardLab/1.0"
     api: Api  # type: ignore[assignment]
 
+    def _headers(self, code: int, ctype: str, length: int, extra: dict | None = None):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        for clave, valor in (extra or {}).items():
+            self.send_header(clave, valor)
+
     def _json(self, code: int, payload):
         data = _json_bytes(payload)
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self._headers(code, "application/json; charset=utf-8", len(data))
         self.end_headers()
         self.wfile.write(data)
+
+    def _bytes(self, code: int, data: bytes, ctype: str, extra: dict | None = None):
+        self._headers(code, ctype, len(data), extra)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self._headers(204, "text/plain; charset=utf-8", 0, {
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type",
+        })
+        self.end_headers()
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -239,6 +367,10 @@ class Handler(BaseHTTPRequestHandler):
             "/api/config": api.config,
             "/api/topology": api.topologia,
             "/api/indexer": api.indexer_estado,
+            "/api/rules": lambda: {"rules": api.reglas()},
+            "/api/sensitivity": api.sensibilidad,
+            "/api/live-demo": lambda: {"events": api.live_demo()},
+            "/api/artifacts": lambda: {"artifacts": api.artefactos()},
         }
         if path == "/api/feed":
             limit = int(query.get("limit", ["200"])[0])
@@ -248,6 +380,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"episode": ep, "alerts": api.alertas_episodio(ep)})
         if path == "/api/indexer/search":
             return self._json(200, api.indexer_buscar(query))
+        if path == "/api/artifact":
+            nombre = query.get("name", [""])[0]
+            recurso = api.artefacto(nombre)
+            if recurso is None:
+                return self._json(404, {"error": "artefacto no encontrado"})
+            data, ctype = recurso
+            return self._bytes(200, data, ctype, {
+                "Content-Disposition": f'inline; filename="{Path(nombre).name}"'
+            })
         if path in rutas:
             try:
                 return self._json(200, rutas[path]())

@@ -20,3 +20,15 @@ Thumbs.db
 # Bytecode de Python
 __pycache__/
 *.py[cod]
+NOTAS_APP/
+
+# Guía: HTML ensamblado, caché y láminas de revisión
+docs/guia/guia.html
+docs/guia/__pycache__/
+docs/guia/revision/
+
+# Capturas intermedias de revisión de la guía
+docs/guia/capturas/00_test.png
+docs/guia/capturas/contact_*.png
+docs/guia/capturas/full/
+docs/guia/capturas/full1296/
